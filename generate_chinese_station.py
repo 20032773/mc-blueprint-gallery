@@ -75,8 +75,6 @@ TILED_GLASS = 'create:tiled_glass'             # 中式花格窗
 ANDESITE_SCAFFOLD = 'create:andesite_scaffolding'
 
 # Explicit blockstate property helpers for in-game fidelity
-GIRDER_X = {'x': 'true', 'z': 'false', 'top': 'false', 'bottom': 'false'}
-GIRDER_Z = {'x': 'false', 'z': 'true', 'top': 'false', 'bottom': 'false'}
 HANGING_LANTERN = {'hanging': 'true'}
 
 # =========================================================
@@ -142,7 +140,7 @@ for side_x, outer_x in [(3, 2), (33, 34)]:
                 setb(side_x, 12, z, GOLD_TRIM)
                 setb(side_x, 13, z, ANDESITE_CASING)
             else:
-                setb(side_x, 10, z, GIRDER if z in (19, 25, 27, 33, 35, 41) else TILED_GLASS, GIRDER_Z if z in (19, 25, 27, 33, 35, 41) else None)
+                setb(side_x, 10, z, DARK_OAK if z in (19, 25, 27, 33, 35, 41) else TILED_GLASS)
                 setb(side_x, 11, z, DOUGONG_CYAN)
                 setb(side_x, 12, z, GOLD_TRIM if z % 2 == 0 else RED_WALL)
                 setb(side_x, 13, z, DEEPSLATE)
@@ -190,10 +188,7 @@ for end_z, outer_z in [(2, 0), (58, 60)]:
 
     # Portal lintel above Y=9 (Y=10..13) — keep full 7x9 (Y=1..9) tunnel clear
     for x in range(3, 34):
-        if 10 <= x <= 16 or 20 <= x <= 26:
-            setb(x, 10, end_z, GIRDER, GIRDER_X)
-        else:
-            setb(x, 10, end_z, RED_WALL)
+        setb(x, 10, end_z, DARK_OAK if (10 <= x <= 16 or 20 <= x <= 26) else RED_WALL)
         setb(x, 11, end_z, DOUGONG_CYAN)
         setb(x, 12, end_z, GOLD_TRIM if x % 2 == 0 else RED_WALL)
         setb(x, 13, end_z, ANDESITE_CASING)
@@ -280,12 +275,12 @@ for z in RIB_ZS:
             t = (15 - min(15, dist)) / 15.0
             ry = 13 + int(round(9 * (t ** 0.85))) - 1
             setb(x, ry, z, TIMBER_LOG, {'axis': 'x'})
-    # Cross tie-beam at Y=13 (connected horizontal metal girder)
+    # Cross tie-beam at Y=13 (solid dark oak beam)
     for x in range(4, 33):
         if x in (9, 18, 27):
             setb(x, 13, z, ANDESITE_CASING)
         else:
-            setb(x, 13, z, GIRDER, GIRDER_X)
+            setb(x, 13, z, DARK_OAK)
     # Hanging lanterns over platforms
     for lx in (6, 18, 30):
         setb(lx, 12, z, CHAIN)
