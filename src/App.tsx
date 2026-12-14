@@ -5,12 +5,14 @@ import {
   Compass,
   Cpu,
   FilePlus2,
+  Languages,
   Layers,
   Package,
   Search,
   Share2,
   Check,
   Sparkles,
+  Tag,
 } from 'lucide-react';
 import {
   parseBG2Template,
@@ -18,6 +20,15 @@ import {
   type BlueprintCatalogItem,
   type ParsedBlueprint,
 } from './lib/bg2Parser';
+import { getModDisplayName, type UiLang } from './lib/blockRegistry';
+import { getUiText } from './lib/i18n';
+import {
+  readAllCustomMeta,
+  resolveBlueprintModpacks,
+  resolveBlueprintTags,
+  saveCustomMetaForBlueprint,
+  type CustomBlueprintMeta,
+} from './lib/customMetaStore';
 import { renderBlueprintThumbnail } from './lib/thumbnailRenderer';
 import { BlueprintViewer3D } from './components/BlueprintViewer3D';
 import { MaterialSidebar } from './components/MaterialSidebar';
@@ -29,9 +40,25 @@ interface LoadedEntry {
   thumbUrl?: string;
 }
 
+const UI_LANG_KEY = 'mc-bp-ui-lang';
+
 export function App() {
+  const [uiLang, setUiLang] = useState<UiLang>(() => {
+    try {
+      const saved = localStorage.getItem(UI_LANG_KEY);
+      return saved === 'zh_cn' ? 'zh_cn' : 'zh_tw';
+    } catch {
+      return 'zh_tw';
+    }
+  });
+  const t = getUiText(uiLang);
+
   const [entries, setEntries] = useState<LoadedEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [customMetaMap, setCustomMetaMap] = useState<Record<string, CustomBlueprintMeta>>(() =>
+    readAllCustomMeta()
+  );
+
   const [selectedId, setSelectedId] = useState<string | null>(() => {
     const hash = window.location.hash;
     const match = hash.match(/blueprint=([^&]+)/);
@@ -41,12 +68,21 @@ export function App() {
   const [showImport, setShowImport] = useState(false);
 
   const [query, setQuery] = useState('');
-  const [activeTag, setActiveTag] = useState<string>('全部');
+  const [activeModpack, setActiveModpack] = useState<string>('ALL');
+  const [activeTag, setActiveTag] = useState<string>('ALL');
   const [flipZ, setFlipZ] = useState(false);
   const [rotY, setRotY] = useState(0);
   const [linkCopied, setLinkCopied] = useState(false);
 
-  // Sync URL hash for shareable links
+  const switchUiLang = (next: UiLang) => {
+    setUiLang(next);
+    try {
+      localStorage.setItem(UI_LANG_KEY, next);
+    } catch {
+      // ignore
+    }
+  };
+
   useEffect(() => {
     const onHashChange = () => {
       const match = window.location.hash.match(/blueprint=([^&]+)/);
@@ -61,7 +97,6 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  // Load catalog and render 3D isometric thumbnails
   useEffect(() => {
     let cancelled = false;
     async function loadAll() {
@@ -96,34 +131,58 @@ export function App() {
     };
   }, []);
 
-  const allTags = useMemo(() => {
-    const set = new Set<string>(['全部']);
-    for (const e of entries) {
-      for (const t of e.meta.tags) set.add(t);
+  // Resolve merged modpacks & tags (catalog defaults + user custom overrides)
+  const resolvedEntries = useMemo(() => {
+    return entries.map((e) => {
+      const ov = customMetaMap[e.meta.id];
+      const modpacks = resolveBlueprintModpacks(e.meta.modpacks, e.meta.modpack, ov);
+      const tags = resolveBlueprintTags(e.meta.tags, ov);
+      const mods =
+        e.parsed && e.parsed.namespaces.length > 0
+          ? e.parsed.namespaces.map((ns) => getModDisplayName(ns, uiLang))
+          : e.meta.mods;
+      return { ...e, modpacks, tags, mods };
+    });
+  }, [entries, customMetaMap, uiLang]);
+
+  const allModpacks = useMemo(() => {
+    const set = new Set<string>();
+    for (const e of resolvedEntries) {
+      for (const mp of e.modpacks) set.add(mp);
     }
     return Array.from(set);
-  }, [entries]);
+  }, [resolvedEntries]);
+
+  const allTags = useMemo(() => {
+    const set = new Set<string>();
+    for (const e of resolvedEntries) {
+      for (const tg of e.tags) set.add(tg);
+    }
+    return Array.from(set);
+  }, [resolvedEntries]);
 
   const filteredEntries = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return entries.filter(({ meta }) => {
-      const tagOk = activeTag === '全部' || meta.tags.includes(activeTag);
+    return resolvedEntries.filter(({ meta, modpacks, tags, mods }) => {
+      const mpOk = activeModpack === 'ALL' || modpacks.includes(activeModpack);
+      if (!mpOk) return false;
+      const tagOk = activeTag === 'ALL' || tags.includes(activeTag);
       if (!tagOk) return false;
       if (!q) return true;
       return (
         meta.name.toLowerCase().includes(q) ||
         meta.subtitle.toLowerCase().includes(q) ||
         meta.description.toLowerCase().includes(q) ||
-        meta.modpack.toLowerCase().includes(q) ||
-        meta.mods.some((m) => m.toLowerCase().includes(q)) ||
-        meta.tags.some((t) => t.toLowerCase().includes(q))
+        modpacks.some((m) => m.toLowerCase().includes(q)) ||
+        mods.some((m) => m.toLowerCase().includes(q)) ||
+        tags.some((tg) => tg.toLowerCase().includes(q))
       );
     });
-  }, [entries, query, activeTag]);
+  }, [resolvedEntries, query, activeModpack, activeTag]);
 
   const activeEntry = useMemo(
-    () => (selectedId ? entries.find((e) => e.meta.id === selectedId) : undefined),
-    [entries, selectedId]
+    () => (selectedId ? resolvedEntries.find((e) => e.meta.id === selectedId) : undefined),
+    [resolvedEntries, selectedId]
   );
 
   const rawBlueprint = customBlueprint ?? activeEntry?.parsed ?? null;
@@ -160,13 +219,61 @@ export function App() {
     [entries]
   );
 
+  const renderLangToggle = () => (
+    <div className="lang-switch" role="group" aria-label="Language">
+      <Languages size={14} />
+      <button
+        type="button"
+        className={uiLang === 'zh_tw' ? 'active' : ''}
+        onClick={() => switchUiLang('zh_tw')}
+      >
+        繁體中文
+      </button>
+      <button
+        type="button"
+        className={uiLang === 'zh_cn' ? 'active' : ''}
+        onClick={() => switchUiLang('zh_cn')}
+      >
+        简体中文
+      </button>
+    </div>
+  );
+
   // Detail 3D View
   if (selectedId || customBlueprint) {
-    const title = customBlueprint ? customBlueprint.name : activeEntry?.meta.name ?? '載入中...';
-    const subtitle = customBlueprint
-      ? '自訂匯入的 Building Gadgets 2 樣板'
-      : activeEntry?.meta.subtitle ?? '';
     const detailId = customBlueprint ? 'custom-import' : activeEntry?.meta.id ?? selectedId ?? 'bp';
+    const title = customBlueprint ? customBlueprint.name : activeEntry?.meta.name ?? t.loadingCatalog;
+    const subtitle = customBlueprint ? t.customImportSub : activeEntry?.meta.subtitle ?? '';
+
+    const activeModpacks = customBlueprint
+      ? customMetaMap['custom-import']?.modpacks ?? []
+      : activeEntry?.modpacks ?? [];
+    const activeTags = customBlueprint
+      ? customMetaMap['custom-import']?.tags ?? []
+      : activeEntry?.tags ?? [];
+
+    const updateModpacks = (next: string[]) => {
+      const updated = saveCustomMetaForBlueprint(detailId, {
+        modpacks: next,
+        tags: activeTags,
+      });
+      setCustomMetaMap({ ...updated });
+    };
+
+    const updateTags = (next: string[]) => {
+      const updated = saveCustomMetaForBlueprint(detailId, {
+        modpacks: activeModpacks,
+        tags: next,
+      });
+      setCustomMetaMap({ ...updated });
+    };
+
+    const resetCustomMeta = !customBlueprint
+      ? () => {
+          const updated = saveCustomMetaForBlueprint(detailId, null);
+          setCustomMetaMap({ ...updated });
+        }
+      : undefined;
 
     return (
       <div className="app-shell detail-mode">
@@ -174,7 +281,7 @@ export function App() {
           <div className="topbar-left">
             <button type="button" className="btn-secondary" onClick={closeDetail}>
               <ArrowLeft size={16} />
-              <span>返回藍圖總覽</span>
+              <span>{t.backToGallery}</span>
             </button>
             <div className="detail-title-group">
               <h1>{title}</h1>
@@ -183,15 +290,16 @@ export function App() {
           </div>
 
           <div className="topbar-right">
+            {renderLangToggle()}
             {!customBlueprint && (
               <button type="button" className="btn-secondary" onClick={handleShareLink}>
                 {linkCopied ? <Check size={15} /> : <Share2 size={15} />}
-                <span>{linkCopied ? '已複製分享連結' : '分享連結'}</span>
+                <span>{linkCopied ? t.shareCopied : t.shareLink}</span>
               </button>
             )}
             <button type="button" className="btn-secondary" onClick={() => setShowImport(true)}>
               <FilePlus2 size={15} />
-              <span>匯入其他 BG2</span>
+              <span>{t.importOtherBtn}</span>
             </button>
           </div>
         </header>
@@ -202,6 +310,7 @@ export function App() {
               <div className="detail-viewport">
                 <BlueprintViewer3D
                   blueprint={transformedBlueprint}
+                  uiLang={uiLang}
                   flipZ={flipZ}
                   rotY={rotY}
                   onToggleFlipZ={() => setFlipZ((v) => !v)}
@@ -215,25 +324,37 @@ export function App() {
               <MaterialSidebar
                 blueprintId={detailId}
                 blueprint={transformedBlueprint}
+                uiLang={uiLang}
                 meta={customBlueprint ? undefined : activeEntry?.meta}
+                modpacks={activeModpacks}
+                tags={activeTags}
+                onUpdateModpacks={updateModpacks}
+                onUpdateTags={updateTags}
+                onResetCustomMeta={resetCustomMeta}
               />
             </>
           ) : (
             <div className="loading-stage">
               <div className="spinner" />
-              <span>正在建構 3D 方塊模型與材質貼圖...</span>
+              <span>{t.loading3d}</span>
             </div>
           )}
         </main>
 
         {showImport && (
           <ImportModal
+            uiLang={uiLang}
             onClose={() => setShowImport(false)}
-            onImport={(bp) => {
+            onImport={(bp, importedMeta) => {
               setShowImport(false);
               setSelectedId(null);
               setFlipZ(false);
               setRotY(0);
+              const updated = saveCustomMetaForBlueprint('custom-import', {
+                modpacks: importedMeta.modpacks,
+                tags: importedMeta.tags,
+              });
+              setCustomMetaMap({ ...updated });
               setCustomBlueprint(bp);
             }}
           />
@@ -251,32 +372,32 @@ export function App() {
             <Compass size={20} />
           </div>
           <div>
-            <div className="brand-name">MC 藍圖工坊 · Blueprint Atlas</div>
-            <div className="brand-sub">Building Gadgets 2 · 3D 互動預覽 × 材料清單 × 模組整合</div>
+            <div className="brand-name">{t.brandName}</div>
+            <div className="brand-sub">{t.brandSub}</div>
           </div>
         </div>
 
-        <button type="button" className="btn-primary" onClick={() => setShowImport(true)}>
-          <FilePlus2 size={16} />
-          <span>貼上 / 匯入 BG2 代碼</span>
-        </button>
+        <div className="topbar-right">
+          {renderLangToggle()}
+          <button type="button" className="btn-primary" onClick={() => setShowImport(true)}>
+            <FilePlus2 size={16} />
+            <span>{t.importBtn}</span>
+          </button>
+        </div>
       </header>
 
       <section className="hero-banner">
         <div className="hero-copy">
           <div className="hero-eyebrow">
             <Sparkles size={14} />
-            <span>公開伺服器建築樣板庫 · All the Mons (ATMons) / Create 機械動力</span>
+            <span>{t.heroEyebrow}</span>
           </div>
           <h1>
-            先在網頁 <span className="brass-text">3D 拆層預覽</span>，
-            <br />
-            再一鍵複製進遊戲開蓋。
+            {t.heroTitlePrefix}
+            <span className="brass-text">{t.heroTitleAccent}</span>
+            {t.heroTitleSuffix}
           </h1>
-          <p>
-            每一份藍圖都標註了<strong>適用模組包、所需模組、長寬高尺寸與完整方塊材料清單</strong>
-            ；點進任意作品即可 360° 旋轉縮放、Y 軸分層查看內部構造、切換日夜燈光或鏡像旋轉後直接匯出代碼。
-          </p>
+          <p>{t.heroDesc}</p>
         </div>
 
         <div className="hero-stats">
@@ -284,48 +405,87 @@ export function App() {
             <Layers size={18} />
             <div>
               <strong className="mono">{entries.length}</strong>
-              <span>收錄建築藍圖</span>
+              <span>{t.statBlueprints}</span>
             </div>
           </div>
           <div className="stat-card">
             <Box size={18} />
             <div>
               <strong className="mono">{totalBlocksInCatalog.toLocaleString()}</strong>
-              <span>總設計方塊數</span>
+              <span>{t.statBlocks}</span>
             </div>
           </div>
           <div className="stat-card">
             <Package size={18} />
             <div>
-              <strong>ATMons 2.1.0</strong>
-              <span>主力適用模組包</span>
+              <strong className="mono">{t.modpackCountUnit(allModpacks.length)}</strong>
+              <span>{t.statModpacks}</span>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="toolbar-section">
-        <div className="search-box">
+      <section className="toolbar-section multi">
+        <div className="search-box full-row">
           <Search size={16} />
           <input
             type="text"
-            placeholder="搜尋藍圖名稱、模組（如 Create）、模組包或標籤..."
+            placeholder={t.searchPlaceholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
 
-        <div className="tag-strip">
-          {allTags.map((tag) => (
+        {/* Modpack Category Filter */}
+        <div className="filter-group">
+          <span className="filter-label">
+            <Package size={14} /> {t.filterModpackLabel}
+          </span>
+          <div className="tag-strip">
             <button
-              key={tag}
               type="button"
-              className={`tag-filter ${activeTag === tag ? 'active' : ''}`}
-              onClick={() => setActiveTag(tag)}
+              className={`tag-filter modpack-filter ${activeModpack === 'ALL' ? 'active' : ''}`}
+              onClick={() => setActiveModpack('ALL')}
             >
-              {tag}
+              {t.allModpacks}
             </button>
-          ))}
+            {allModpacks.map((mp) => (
+              <button
+                key={mp}
+                type="button"
+                className={`tag-filter modpack-filter ${activeModpack === mp ? 'active' : ''}`}
+                onClick={() => setActiveModpack(mp)}
+              >
+                {mp}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Building / Mod Tag Filter */}
+        <div className="filter-group">
+          <span className="filter-label">
+            <Tag size={14} /> {t.filterTagLabel}
+          </span>
+          <div className="tag-strip">
+            <button
+              type="button"
+              className={`tag-filter ${activeTag === 'ALL' ? 'active' : ''}`}
+              onClick={() => setActiveTag('ALL')}
+            >
+              {t.allTags}
+            </button>
+            {allTags.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                className={`tag-filter ${activeTag === tag ? 'active' : ''}`}
+                onClick={() => setActiveTag(tag)}
+              >
+                {tag}
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -333,13 +493,15 @@ export function App() {
         {loading ? (
           <div className="loading-stage">
             <div className="spinner" />
-            <span>載入藍圖目錄中...</span>
+            <span>{t.loadingCatalog}</span>
           </div>
         ) : filteredEntries.length === 0 ? (
-          <div className="empty-state">找不到符合條件的藍圖，試試清除搜尋關鍵字或切換分類標籤。</div>
+          <div className="empty-state">{t.emptyState}</div>
         ) : (
-          filteredEntries.map(({ meta, parsed, thumbUrl }) => {
-            const dims = parsed ? `${parsed.sx} × ${parsed.sy} × ${parsed.sz}` : `${meta.dimensions.x} × ${meta.dimensions.y} × ${meta.dimensions.z}`;
+          filteredEntries.map(({ meta, parsed, thumbUrl, modpacks, tags, mods }) => {
+            const dims = parsed
+              ? `${parsed.sx} × ${parsed.sy} × ${parsed.sz}`
+              : `${meta.dimensions.x} × ${meta.dimensions.y} × ${meta.dimensions.z}`;
             const count = parsed?.blockCount ?? meta.blockCount;
             return (
               <article
@@ -353,18 +515,22 @@ export function App() {
                   ) : (
                     <div className="thumb-placeholder">
                       <div className="spinner" />
-                      <span>渲染 3D 預覽圖...</span>
+                      <span>{t.renderingThumb}</span>
                     </div>
                   )}
-                  {meta.featured && <span className="featured-ribbon">推薦最新版</span>}
+                  {meta.featured && <span className="featured-ribbon">{t.featuredBadge}</span>}
                   <span className="dim-badge mono">{dims}</span>
                 </div>
 
                 <div className="card-body">
-                  <div className="card-modpack">
-                    <span>
-                      <Package size={13} /> {meta.modpack}
-                    </span>
+                  <div className="card-modpack-row">
+                    <div className="card-modpack-pills">
+                      {modpacks.map((mp) => (
+                        <span key={mp} className="modpack-badge">
+                          <Package size={11} /> {mp}
+                        </span>
+                      ))}
+                    </div>
                     <span className="mc-ver">
                       <Cpu size={13} /> {meta.mcVersion}
                     </span>
@@ -374,21 +540,25 @@ export function App() {
                   <p className="card-desc">{meta.description}</p>
 
                   <div className="card-mods">
-                    {meta.mods.map((m) => (
+                    {mods.map((m) => (
                       <span key={m} className="mod-pill">
                         {m}
                       </span>
                     ))}
-                    <span className="mod-pill subtle">{meta.tool}</span>
+                    {tags.map((tg) => (
+                      <span key={tg} className="mod-pill subtle">
+                        #{tg}
+                      </span>
+                    ))}
                   </div>
 
                   <div className="card-footer">
                     <div className="card-count">
                       <strong className="mono">{count.toLocaleString()}</strong>
-                      <span>顆方塊</span>
-                      {parsed && <span className="types-sub">· {parsed.counts.size} 種材料</span>}
+                      <span>{t.blocksUnit}</span>
+                      {parsed && <span className="types-sub">{t.typesCount(parsed.counts.size)}</span>}
                     </div>
-                    <span className="enter-cta">進入 3D 檢視 →</span>
+                    <span className="enter-cta">{t.enterCta}</span>
                   </div>
                 </div>
               </article>
@@ -398,18 +568,24 @@ export function App() {
       </main>
 
       <footer className="site-footer">
-        <span>MC 藍圖工坊 · 支援 Building Gadgets 2 (Minecraft 1.21.1 NeoForge)</span>
-        <span>點擊任意卡片可檢視完整材料清單、分層切片並複製代碼</span>
+        <span>{t.footerLeft}</span>
+        <span>{t.footerRight}</span>
       </footer>
 
       {showImport && (
         <ImportModal
+          uiLang={uiLang}
           onClose={() => setShowImport(false)}
-          onImport={(bp) => {
+          onImport={(bp, importedMeta) => {
             setShowImport(false);
             setSelectedId(null);
             setFlipZ(false);
             setRotY(0);
+            const updated = saveCustomMetaForBlueprint('custom-import', {
+              modpacks: importedMeta.modpacks,
+              tags: importedMeta.tags,
+            });
+            setCustomMetaMap({ ...updated });
             setCustomBlueprint(bp);
           }}
         />

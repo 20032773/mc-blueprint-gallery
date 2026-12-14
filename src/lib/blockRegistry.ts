@@ -1,8 +1,13 @@
 import * as THREE from 'three';
 
+export type BlockNameLang = 'zh_cn' | 'zh_tw' | 'id';
+export type UiLang = 'zh_tw' | 'zh_cn';
+
 export interface BlockMeta {
   id: string;
   zhName: string;
+  zhCnName?: string;
+  zhTwName?: string;
   modName: string;
   color: string;
   accent?: string;
@@ -31,7 +36,7 @@ export interface BlockMeta {
   nonFullBlock?: boolean;
 }
 
-const MOD_NAMES: Record<string, string> = {
+const MOD_NAMES_TW: Record<string, string> = {
   minecraft: '原版 Minecraft',
   create: 'Create 機械動力',
   ae2: 'AE2 應用能源 2',
@@ -42,63 +47,130 @@ const MOD_NAMES: Record<string, string> = {
   supplementaries: 'Supplementaries',
   immersiveengineering: '沉浸工程 IE',
   draconicevolution: '龍之進化',
+  cobblemon: 'Cobblemon 寶可夢',
 };
 
-export function getModDisplayName(namespace: string): string {
-  return MOD_NAMES[namespace] ?? namespace;
+const MOD_NAMES_CN: Record<string, string> = {
+  minecraft: '原版 Minecraft',
+  create: 'Create 机械动力',
+  ae2: 'AE2 应用能源 2',
+  mekanism: 'Mekanism 通用机械',
+  framedblocks: 'FramedBlocks',
+  chipped: 'Chipped',
+  rechiseled: 'Rechiseled',
+  supplementaries: 'Supplementaries',
+  immersiveengineering: '沉浸工程 IE',
+  draconicevolution: '龙之进化',
+  cobblemon: 'Cobblemon 宝可梦',
+};
+
+export function getModDisplayName(namespace: string, uiLang: UiLang = 'zh_tw'): string {
+  const table = uiLang === 'zh_cn' ? MOD_NAMES_CN : MOD_NAMES_TW;
+  return table[namespace] ?? namespace;
+}
+
+const dictCache: Partial<Record<'zh_cn' | 'zh_tw', Record<string, string>>> = {};
+const dictPromises: Partial<Record<'zh_cn' | 'zh_tw', Promise<Record<string, string>>>> = {};
+
+export async function loadBlockLangDict(lang: 'zh_cn' | 'zh_tw'): Promise<Record<string, string>> {
+  const hit = dictCache[lang];
+  if (hit) return hit;
+  if (!dictPromises[lang]) {
+    dictPromises[lang] = fetch(`./lang/blocks_${lang}.json`)
+      .then((res) => (res.ok ? (res.json() as Promise<Record<string, string>>) : {}))
+      .then((data) => {
+        dictCache[lang] = data;
+        return data;
+      })
+      .catch(() => ({}));
+  }
+  return dictPromises[lang]!;
+}
+
+export function getBlockDisplayName(
+  id: string,
+  lang: BlockNameLang,
+  externalDict?: Record<string, string>
+): string {
+  if (lang === 'id') return id;
+  const known = KNOWN_BLOCKS[id];
+  const fromExternal = externalDict?.[id] ?? dictCache[lang]?.[id];
+  if (fromExternal) return fromExternal;
+  if (lang === 'zh_cn') {
+    return known?.zhCnName ?? known?.zhName ?? id.split(':').pop()?.replace(/_/g, ' ') ?? id;
+  }
+  return known?.zhTwName ?? known?.zhName ?? id.split(':').pop()?.replace(/_/g, ' ') ?? id;
 }
 
 const KNOWN_BLOCKS: Record<string, Omit<BlockMeta, 'id' | 'modName'>> = {
   'minecraft:deepslate_bricks': {
     zhName: '深板岩磚',
+    zhTwName: '深板岩磚',
+    zhCnName: '深板岩砖',
     color: '#343842',
     accent: '#23262e',
     pattern: 'bricks',
   },
   'minecraft:polished_deepslate': {
-    zhName: '磨製深板岩',
+    zhName: '拋光深板岩',
+    zhTwName: '拋光深板岩',
+    zhCnName: '磨制深板岩',
     color: '#3f4450',
     accent: '#2c303a',
     pattern: 'stone',
   },
   'minecraft:bricks': {
-    zhName: '紅磚塊',
+    zhName: '紅磚',
+    zhTwName: '紅磚',
+    zhCnName: '红砖块',
     color: '#9c4e3e',
     accent: '#c7b8ab',
     pattern: 'bricks',
   },
   'minecraft:polished_andesite': {
-    zhName: '磨製安山岩',
+    zhName: '拋光安山岩',
+    zhTwName: '拋光安山岩',
+    zhCnName: '磨制安山岩',
     color: '#888c8c',
     accent: '#6f7374',
     pattern: 'stone',
   },
   'minecraft:stone_bricks': {
     zhName: '石磚',
+    zhTwName: '石磚',
+    zhCnName: '石砖',
     color: '#7c7e7e',
     accent: '#595b5c',
     pattern: 'bricks',
   },
   'minecraft:gravel': {
-    zhName: '碎石（道碴）',
+    zhName: '礫石',
+    zhTwName: '礫石',
+    zhCnName: '沙砾',
     color: '#7e7874',
     accent: '#5f5956',
     pattern: 'gravel',
   },
   'minecraft:dark_oak_planks': {
-    zhName: '深色橡木木板',
+    zhName: '黑橡木材',
+    zhTwName: '黑橡木材',
+    zhCnName: '深色橡木木板',
     color: '#4b3119',
     accent: '#34200e',
     pattern: 'planks',
   },
   'minecraft:spruce_planks': {
-    zhName: '雲杉木板',
+    zhName: '杉木材',
+    zhTwName: '杉木材',
+    zhCnName: '云杉木板',
     color: '#785732',
     accent: '#583d20',
     pattern: 'planks',
   },
   'minecraft:spruce_slab': {
-    zhName: '雲杉木半磚',
+    zhName: '杉木半磚',
+    zhTwName: '杉木半磚',
+    zhCnName: '云杉木台阶',
     color: '#785732',
     accent: '#583d20',
     pattern: 'planks',
@@ -106,7 +178,9 @@ const KNOWN_BLOCKS: Record<string, Omit<BlockMeta, 'id' | 'modName'>> = {
     nonFullBlock: true,
   },
   'minecraft:spruce_stairs': {
-    zhName: '雲杉木階梯',
+    zhName: '杉木階梯',
+    zhTwName: '杉木階梯',
+    zhCnName: '云杉木楼梯',
     color: '#72512e',
     accent: '#52381c',
     pattern: 'planks',
@@ -115,6 +189,8 @@ const KNOWN_BLOCKS: Record<string, Omit<BlockMeta, 'id' | 'modName'>> = {
   },
   'minecraft:chain': {
     zhName: '鎖鏈',
+    zhTwName: '鎖鏈',
+    zhCnName: '锁链',
     color: '#46505e',
     accent: '#262b33',
     pattern: 'bars',
@@ -123,6 +199,8 @@ const KNOWN_BLOCKS: Record<string, Omit<BlockMeta, 'id' | 'modName'>> = {
   },
   'minecraft:lantern': {
     zhName: '燈籠',
+    zhTwName: '燈籠',
+    zhCnName: '灯笼',
     color: '#ffbe55',
     accent: '#303642',
     pattern: 'lantern',
@@ -132,7 +210,9 @@ const KNOWN_BLOCKS: Record<string, Omit<BlockMeta, 'id' | 'modName'>> = {
     nonFullBlock: true,
   },
   'minecraft:ochre_froglight': {
-    zhName: '赭黃蛙光燈',
+    zhName: '赭黃蛙光體',
+    zhTwName: '赭黃蛙光體',
+    zhCnName: '赭黄蛙明灯',
     color: '#f5d276',
     accent: '#fff3c4',
     pattern: 'glow',
@@ -141,6 +221,8 @@ const KNOWN_BLOCKS: Record<string, Omit<BlockMeta, 'id' | 'modName'>> = {
   },
   'minecraft:lightning_rod': {
     zhName: '避雷針',
+    zhTwName: '避雷針',
+    zhCnName: '避雷针',
     color: '#c96f4b',
     accent: '#8c4427',
     pattern: 'solid',
@@ -148,7 +230,9 @@ const KNOWN_BLOCKS: Record<string, Omit<BlockMeta, 'id' | 'modName'>> = {
     nonFullBlock: true,
   },
   'minecraft:iron_bars': {
-    zhName: '鐵欄杆',
+    zhName: '鐵柵欄',
+    zhTwName: '鐵柵欄',
+    zhCnName: '铁栏杆',
     color: '#7d848d',
     accent: '#363b42',
     pattern: 'bars',
@@ -159,12 +243,16 @@ const KNOWN_BLOCKS: Record<string, Omit<BlockMeta, 'id' | 'modName'>> = {
   },
   'minecraft:bookshelf': {
     zhName: '書櫃',
+    zhTwName: '書櫃',
+    zhCnName: '书架',
     color: '#8f6c43',
     accent: '#a9483e',
     pattern: 'bookshelf',
   },
   'minecraft:oak_leaves': {
     zhName: '橡木樹葉',
+    zhTwName: '橡木樹葉',
+    zhCnName: '橡树树叶',
     color: '#4f7f38',
     accent: '#335921',
     pattern: 'leaves',
@@ -172,25 +260,33 @@ const KNOWN_BLOCKS: Record<string, Omit<BlockMeta, 'id' | 'modName'>> = {
     opacity: 0.92,
   },
   'create:oxidized_copper_shingles': {
-    zhName: '氧化銅瓦片',
+    zhName: '氧化的銅磚瓦',
+    zhTwName: '氧化的銅磚瓦',
+    zhCnName: '氧化的铜砖瓦',
     color: '#4d9b84',
     accent: '#357463',
     pattern: 'shingles',
   },
   'create:copper_shingles': {
-    zhName: '銅瓦片',
+    zhName: '銅磚瓦',
+    zhTwName: '銅磚瓦',
+    zhCnName: '铜砖瓦',
     color: '#c46a45',
     accent: '#91482c',
     pattern: 'shingles',
   },
   'create:metal_girder': {
-    zhName: '金屬桁架',
+    zhName: '金屬樑',
+    zhTwName: '金屬樑',
+    zhCnName: '金属梁',
     color: '#4d5259',
     accent: '#282c32',
     pattern: 'girder',
   },
   'create:framed_glass': {
-    zhName: '框格玻璃',
+    zhName: '邊框玻璃',
+    zhTwName: '邊框玻璃',
+    zhCnName: '边框玻璃',
     color: '#b7dce8',
     accent: '#59636b',
     pattern: 'glass',
@@ -199,7 +295,9 @@ const KNOWN_BLOCKS: Record<string, Omit<BlockMeta, 'id' | 'modName'>> = {
     nonFullBlock: true,
   },
   'create:horizontal_framed_glass': {
-    zhName: '水平框格玻璃',
+    zhName: '水平邊框玻璃',
+    zhTwName: '水平邊框玻璃',
+    zhCnName: '水平边框玻璃',
     color: '#b7dce8',
     accent: '#59636b',
     pattern: 'glass',
@@ -208,7 +306,9 @@ const KNOWN_BLOCKS: Record<string, Omit<BlockMeta, 'id' | 'modName'>> = {
     nonFullBlock: true,
   },
   'create:tiled_glass': {
-    zhName: '格紋天窗玻璃',
+    zhName: '十字玻璃窗',
+    zhTwName: '十字玻璃窗',
+    zhCnName: '十字玻璃',
     color: '#cce9f2',
     accent: '#6b7882',
     pattern: 'glass',
@@ -218,48 +318,64 @@ const KNOWN_BLOCKS: Record<string, Omit<BlockMeta, 'id' | 'modName'>> = {
   },
   'create:cut_limestone_bricks': {
     zhName: '切製石灰岩磚',
+    zhTwName: '切製石灰岩磚',
+    zhCnName: '切制石灰岩砖块',
     color: '#cfc7b0',
     accent: '#aba289',
     pattern: 'bricks',
   },
   'create:limestone_pillar': {
     zhName: '石灰岩柱',
+    zhTwName: '石灰岩柱',
+    zhCnName: '石灰岩柱',
     color: '#d8d0ba',
     accent: '#b4ab93',
     pattern: 'pillar',
   },
   'create:brass_casing': {
-    zhName: '黃銅外殼',
+    zhName: '黃銅機殼',
+    zhTwName: '黃銅機殼',
+    zhCnName: '黄铜机壳',
     color: '#cfa042',
     accent: '#7d561b',
     pattern: 'casing',
   },
   'create:andesite_casing': {
-    zhName: '安山岩外殼',
+    zhName: '安山機殼',
+    zhTwName: '安山機殼',
+    zhCnName: '安山机壳',
     color: '#737673',
     accent: '#4a3d2e',
     pattern: 'casing',
   },
   'create:copper_casing': {
-    zhName: '銅外殼',
+    zhName: '銅機殼',
+    zhTwName: '銅機殼',
+    zhCnName: '铜机壳',
     color: '#b96543',
     accent: '#6e3823',
     pattern: 'casing',
   },
   'create:cut_ochrum': {
-    zhName: '切製赭金岩（警示邊線）',
+    zhName: '切製赭金石',
+    zhTwName: '切製赭金石',
+    zhCnName: '切制赭金砂',
     color: '#c99c3e',
     accent: '#997222',
     pattern: 'stone',
   },
   'create:cut_crimsite_bricks': {
     zhName: '切製緋紅岩磚',
+    zhTwName: '切製緋紅岩磚',
+    zhCnName: '切制绯红岩砖块',
     color: '#8f3f43',
     accent: '#5e2327',
     pattern: 'bricks',
   },
   'create:andesite_scaffolding': {
     zhName: '安山岩鷹架',
+    zhTwName: '安山岩鷹架',
+    zhCnName: '安山脚手架',
     color: '#828784',
     accent: '#454a47',
     pattern: 'girder',

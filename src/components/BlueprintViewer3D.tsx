@@ -15,12 +15,14 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import type { ParsedBlueprint } from '../lib/bg2Parser';
-import { getBlockMeta, getBlockTexture } from '../lib/blockRegistry';
+import { getBlockMeta, getBlockTexture, type UiLang } from '../lib/blockRegistry';
+import { getUiText } from '../lib/i18n';
 
 type LightingMode = 'day' | 'sunset' | 'night';
 
 interface BlueprintViewer3DProps {
   blueprint: ParsedBlueprint;
+  uiLang: UiLang;
   flipZ: boolean;
   rotY: number;
   onToggleFlipZ: () => void;
@@ -37,12 +39,14 @@ interface BucketMeshEntry {
 
 export function BlueprintViewer3D({
   blueprint,
+  uiLang,
   flipZ,
   rotY,
   onToggleFlipZ,
   onRotateCW,
   onResetTransform,
 }: BlueprintViewer3DProps) {
+  const t = getUiText(uiLang);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [maxY, setMaxY] = useState(blueprint.sy);
   const [lighting, setLighting] = useState<LightingMode>('day');
@@ -380,16 +384,17 @@ export function BlueprintViewer3D({
       <div className="viewer-overlay top-left">
         <div className="viewer-pill">
           <span className="dot-live" />
-          <span>左鍵旋轉 · 滾輪縮放 · 右鍵平移</span>
+          <span>{t.viewerHint}</span>
         </div>
         {(flipZ || rotY !== 0) && (
           <div className="viewer-pill brass">
             <span>
-              已套用變換：{flipZ ? '左右鏡像 ' : ''}
-              {rotY !== 0 ? `旋轉 ${rotY * 90}°` : ''}
+              {t.transformedLabel}
+              {flipZ ? t.mirrored : ''}
+              {rotY !== 0 ? t.rotated(rotY * 90) : ''}
             </span>
             <button type="button" className="mini-link" onClick={onResetTransform}>
-              還原
+              {t.reset}
             </button>
           </div>
         )}
@@ -402,28 +407,28 @@ export function BlueprintViewer3D({
             type="button"
             className={`icon-btn ${lighting === 'day' ? 'active' : ''}`}
             onClick={() => setLighting('day')}
-            title="日間光線"
+            title={t.day}
           >
             <Sun size={15} />
-            <span>白晝</span>
+            <span>{t.day}</span>
           </button>
           <button
             type="button"
             className={`icon-btn ${lighting === 'sunset' ? 'active' : ''}`}
             onClick={() => setLighting('sunset')}
-            title="黃昏光線"
+            title={t.sunset}
           >
             <Sunset size={15} />
-            <span>黃昏</span>
+            <span>{t.sunset}</span>
           </button>
           <button
             type="button"
             className={`icon-btn ${lighting === 'night' ? 'active' : ''}`}
             onClick={() => setLighting('night')}
-            title="夜間點燈效果"
+            title={t.night}
           >
             <Moon size={15} />
-            <span>夜景</span>
+            <span>{t.night}</span>
           </button>
         </div>
 
@@ -432,19 +437,19 @@ export function BlueprintViewer3D({
             type="button"
             className={`icon-btn ${flipZ ? 'active' : ''}`}
             onClick={onToggleFlipZ}
-            title="左右鏡像翻轉（同時更新匯出代碼）"
+            title={t.mirror}
           >
             <FlipHorizontal2 size={15} />
-            <span>鏡像</span>
+            <span>{t.mirror}</span>
           </button>
           <button
             type="button"
             className="icon-btn"
             onClick={onRotateCW}
-            title="順時針旋轉 90°（同時更新匯出代碼）"
+            title={t.rotate90}
           >
             <RotateCw size={15} />
-            <span>旋轉 90°</span>
+            <span>{t.rotate90}</span>
           </button>
         </div>
       </div>
@@ -454,7 +459,7 @@ export function BlueprintViewer3D({
         <div className="slicer-box">
           <div className="slicer-label">
             <Layers size={15} />
-            <span>樓層切片 Y</span>
+            <span>{t.layerY}</span>
             <strong className="mono">
               {maxY} / {blueprint.sy}
             </strong>
@@ -469,18 +474,18 @@ export function BlueprintViewer3D({
         </div>
 
         <div className="control-group">
-          <button type="button" className="icon-btn" onClick={() => setCameraPreset('iso')} title="等角重置">
+          <button type="button" className="icon-btn" onClick={() => setCameraPreset('iso')} title={t.iso}>
             <Compass size={15} />
-            <span>等角</span>
+            <span>{t.iso}</span>
           </button>
           <button type="button" className="icon-btn" onClick={() => setCameraPreset('front')}>
-            正面
+            {t.front}
           </button>
           <button type="button" className="icon-btn" onClick={() => setCameraPreset('side')}>
-            側面
+            {t.side}
           </button>
           <button type="button" className="icon-btn" onClick={() => setCameraPreset('top')}>
-            俯視
+            {t.top}
           </button>
           <button
             type="button"

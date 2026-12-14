@@ -25,7 +25,8 @@ export interface BlueprintCatalogItem {
   file: string;
   author: string;
   mcVersion: string;
-  modpack: string;
+  modpack?: string;
+  modpacks?: string[];
   tool: string;
   mods: string[];
   tags: string[];
