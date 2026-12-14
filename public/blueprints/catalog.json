@@ -1,19 +1,19 @@
 [
   {
     "id": "create-grand-terminus-v3",
-    "name": "Create 雙軌中央總站 v3（終點站 × 城門售票大廳）",
-    "subtitle": "雙軌 7 格寬火車大廳 × 維多利亞售票櫃檯 × 雙塔城門 × 終點止衝擋",
-    "description": "專為 Create 大型火車打造的終點總站：保留單側 7×9 淨空雙軌進站大拱門，面對正門的左端封閉為巨型玻璃時鐘幕牆與雙軌緩衝止衝擋，右端開放進站，並透過寬敞拱門連接挑高售票大廳與雙塔城門正門。",
+    "name": "Create 日式和風雙軌中央總站 v3（省料好合成版）",
+    "subtitle": "黑瓦白牆木構 × 朱紅城門雙塔 × 7 格寬雙軌終點站 × 櫻花售票大廳",
+    "description": "改用生存模式超好取得的建材重新打造：深板岩黑瓦飛簷屋頂、白色混凝土漆喰壁、去皮深色橡木立柱、朱紅混凝土城門雙塔與櫻花樹葉盆栽，搭配 Create 安山機殼、金屬樑與障子格窗玻璃；面對正門左端封閉為終點止衝擋與時刻表背板，右端開放雙軌列車進出。",
     "file": "blueprints/create-grand-terminus-v3.txt",
     "author": "Aqua_OUO & Antigravity",
     "mcVersion": "1.21.1 NeoForge",
     "modpacks": ["All the Mons (ATMons)", "All the Mods 10 (ATM10)", "Create 機械動力通用包"],
     "tool": "Building Gadgets 2",
     "mods": ["原版 Minecraft", "Create 機械動力"],
-    "tags": ["Create 機械動力", "火車站", "雙軌終點站", "雙塔城門", "售票大廳"],
+    "tags": ["日式和風", "好合成材料", "Create 機械動力", "火車站", "雙軌終點站", "城門售票大廳"],
     "dimensions": { "x": 53, "y": 27, "z": 61 },
-    "blockCount": 11940,
+    "blockCount": 12044,
     "featured": true,
-    "notes": "兩條軌道寬度各 7 格、淨高 9 格，可直接鋪設 Create 火車軌道與寬體雙層列車；盡頭深板岩壁板可加裝 Create 顯示板作為發車時刻表。"
+    "notes": "全部移除氧化銅磚與稀有礦石，90% 以上為深板岩、混凝土與深色橡木；兩條軌道寬度各 7 格、淨高 9 格，可停放大型 Create 列車。"
   }
 ]
