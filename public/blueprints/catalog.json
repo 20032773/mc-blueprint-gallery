@@ -15,5 +15,22 @@
     "blockCount": 12044,
     "featured": true,
     "notes": "全部移除氧化銅磚與稀有礦石，90% 以上為深板岩、混凝土與深色橡木；兩條軌道寬度各 7 格、淨高 9 格，可停放大型 Create 列車。"
+  },
+  {
+    "id": "create-chinese-station-v1",
+    "name": "Create 中式宮殿飛簷雙軌車站 v1（好合成版）",
+    "subtitle": "琉璃金瓦重簷飛簷 × 朱紅宮柱青綠斗拱 × 漢白玉台基 × 7 格寬雙軌貫通大站",
+    "description": "全新中式宮殿風格 Create 貫通式雙軌火車站：採用生存超好取得的黃色陶瓦與黃色混凝土打造重簷飛簷琉璃金頂、朱紅混凝土宮柱、青綠混凝土彩繪斗拱額枋與磨製閃長岩漢白玉台基，搭配 Create 安山機殼、金屬樑與十字花格窗玻璃；兩端皆為 7 格寬、淨高 9 格的雙軌貫通大門與高架天橋。",
+    "file": "blueprints/create-chinese-station-v1.txt",
+    "author": "Aqua_OUO & Antigravity",
+    "mcVersion": "1.21.1 NeoForge",
+    "modpacks": ["All the Mons (ATMons)", "All the Mods 10 (ATM10)", "Create 機械動力通用包"],
+    "tool": "Building Gadgets 2",
+    "mods": ["原版 Minecraft", "Create 機械動力"],
+    "tags": ["中式宮殿", "好合成材料", "Create 機械動力", "火車站", "雙軌貫通站", "飛簷大廳"],
+    "dimensions": { "x": 53, "y": 28, "z": 61 },
+    "blockCount": 11177,
+    "featured": true,
+    "notes": "100% 使用好合成的陶瓦、混凝土、石磚、深板岩、閃長岩與基礎 Create 安山建材（無銅、無黃銅）；兩端皆開放 7×9 雙軌通道，並預留礫石道碴與枕木床方便自行鋪設 Create 火車軌道。"
   }
 ]
