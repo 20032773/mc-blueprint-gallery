@@ -3,7 +3,7 @@
     "id": "create-grand-terminus-v3",
     "name": "Create 雙軌中央總站 v3（終點站 × 城門售票大廳）",
     "subtitle": "雙軌 7 格寬火車大廳 × 維多利亞售票櫃檯 × 雙塔城門 × 終點止衝擋",
-    "description": "專為 Create 大型火車打造的終點總站：保留單側 7×9 淨空雙軌進站大拱門，另一側封閉為巨型玻璃時鐘幕牆與雙軌緩衝止衝擋，並透過寬敞拱門連接挑高售票大廳與雙塔城門正門。",
+    "description": "專為 Create 大型火車打造的終點總站：保留單側 7×9 淨空雙軌進站大拱門，另一側（面對正門的正確終點端）封閉為巨型玻璃時鐘幕牆與雙軌緩衝止衝擋，並透過寬敞拱門連接挑高售票大廳與雙塔城門正門。",
     "file": "blueprints/create-grand-terminus-v3.txt",
     "author": "Aqua_OUO & Antigravity",
     "mcVersion": "1.21.1 NeoForge",
@@ -15,39 +15,5 @@
     "blockCount": 11940,
     "featured": true,
     "notes": "兩條軌道寬度各 7 格、淨高 9 格，可直接鋪設 Create 火車軌道與寬體雙層列車；盡頭深板岩壁板可加裝 Create 顯示板作為發車時刻表。"
-  },
-  {
-    "id": "create-grand-terminal-v2",
-    "name": "Create 雙軌中央車站 v2（貫通式雙門 × 售票城門）",
-    "subtitle": "貫通雙軌進出口 × 售票櫃檯大廳 × 雙塔城門正門 × 左側側門雨遮",
-    "description": "前後兩端皆為開放式 7×9 雙軌拱門的貫通式大型車站，適合設在主幹線中繼大站，並整合右側售票大廳、雙塔城門正門與左側側門候車雨遮。",
-    "file": "blueprints/create-grand-terminal-v2.txt",
-    "author": "Aqua_OUO & Antigravity",
-    "mcVersion": "1.21.1 NeoForge",
-    "modpack": "All the Mons (ATMons) 2.1.0",
-    "tool": "Building Gadgets 2",
-    "mods": ["Minecraft", "Create 6.0"],
-    "tags": ["Create 機械動力", "雙軌車站", "貫通式車站", "雙塔城門"],
-    "dimensions": { "x": 53, "y": 27, "z": 61 },
-    "blockCount": 11622,
-    "featured": false,
-    "notes": "前後雙向皆可讓列車貫通進出，跨軌行人天橋淨高 9 格，可配合兩側月台配置雙向停靠站。"
-  },
-  {
-    "id": "create-grand-station-v1",
-    "name": "Create 雙軌拱頂月台車站 v1（經典獨立月台版）",
-    "subtitle": "5 格寬雙軌拱頂大廳 × 跨軌天橋 × 中央銅頂鐘樓",
-    "description": "結構精煉的雙軌拱頂車站主體，以金屬桁架與氧化銅瓦片構築半圓拱頂與中央採光天窗，適合中小型聚落或工業區分站快速施工。",
-    "file": "blueprints/create-grand-station-v1.txt",
-    "author": "Aqua_OUO & Antigravity",
-    "mcVersion": "1.21.1 NeoForge",
-    "modpack": "All the Mons (ATMons) 2.1.0",
-    "tool": "Building Gadgets 2",
-    "mods": ["Minecraft", "Create 6.0"],
-    "tags": ["Create 機械動力", "雙軌車站", "中型分站"],
-    "dimensions": { "x": 37, "y": 25, "z": 47 },
-    "blockCount": 6661,
-    "featured": false,
-    "notes": "雙軌各寬 5 格、淨高 7 格，材料需求較輕量（約 6,661 顆方塊），適合前期快速部署分站。"
   }
 ]

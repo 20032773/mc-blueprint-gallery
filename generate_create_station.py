@@ -584,6 +584,20 @@ for lz in range(10, 58, 6):
         setb(lx, 1, lz, FRAMED_GLASS)
 
 # =========================================================
+# 8B. MIRROR ALONG Z SO TERMINUS END & OPEN PORTAL SWAP SIDES
+# =========================================================
+FLIP_FACING = {'north': 'south', 'south': 'north'}
+mirrored_grid = {}
+for (gx, gy, gz), (gname, gprops) in grid.items():
+    if gprops and gprops.get('facing') in FLIP_FACING:
+        new_props = dict(gprops)
+        new_props['facing'] = FLIP_FACING[new_props['facing']]
+    else:
+        new_props = gprops
+    mirrored_grid[(gx, gy, SZ - 1 - gz)] = (gname, new_props)
+grid = mirrored_grid
+
+# =========================================================
 # 9. SERIALIZE TO BUILDING GADGETS 2 (21.1.1) JSON
 # =========================================================
 palette = [('minecraft:air', None)]
