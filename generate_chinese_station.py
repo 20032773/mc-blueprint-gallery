@@ -74,6 +74,11 @@ H_FRAMED_GLASS = 'create:horizontal_framed_glass'
 TILED_GLASS = 'create:tiled_glass'             # 中式花格窗
 ANDESITE_SCAFFOLD = 'create:andesite_scaffolding'
 
+# Explicit blockstate property helpers for in-game fidelity
+GIRDER_X = {'x': 'true', 'z': 'false', 'top': 'false', 'bottom': 'false'}
+GIRDER_Z = {'x': 'false', 'z': 'true', 'top': 'false', 'bottom': 'false'}
+HANGING_LANTERN = {'hanging': 'true'}
+
 # =========================================================
 # 1. TRAIN SHED FOUNDATION (Y=0) & PLATFORMS (Y=1)
 # =========================================================
@@ -137,7 +142,7 @@ for side_x, outer_x in [(3, 2), (33, 34)]:
                 setb(side_x, 12, z, GOLD_TRIM)
                 setb(side_x, 13, z, ANDESITE_CASING)
             else:
-                setb(side_x, 10, z, GIRDER if z in (19, 25, 27, 33, 35, 41) else TILED_GLASS)
+                setb(side_x, 10, z, GIRDER if z in (19, 25, 27, 33, 35, 41) else TILED_GLASS, GIRDER_Z if z in (19, 25, 27, 33, 35, 41) else None)
                 setb(side_x, 11, z, DOUGONG_CYAN)
                 setb(side_x, 12, z, GOLD_TRIM if z % 2 == 0 else RED_WALL)
                 setb(side_x, 13, z, DEEPSLATE)
@@ -185,7 +190,10 @@ for end_z, outer_z in [(2, 0), (58, 60)]:
 
     # Portal lintel above Y=9 (Y=10..13) — keep full 7x9 (Y=1..9) tunnel clear
     for x in range(3, 34):
-        setb(x, 10, end_z, GIRDER if (10 <= x <= 16 or 20 <= x <= 26) else RED_WALL)
+        if 10 <= x <= 16 or 20 <= x <= 26:
+            setb(x, 10, end_z, GIRDER, GIRDER_X)
+        else:
+            setb(x, 10, end_z, RED_WALL)
         setb(x, 11, end_z, DOUGONG_CYAN)
         setb(x, 12, end_z, GOLD_TRIM if x % 2 == 0 else RED_WALL)
         setb(x, 13, end_z, ANDESITE_CASING)
@@ -206,10 +214,10 @@ for end_z, outer_z in [(2, 0), (58, 60)]:
     # Hanging lanterns at portal entrances (clear of Y=1..9 train envelope)
     for lx in (6, 13, 23, 30):
         if lx in (13, 23):
-            setb(lx, 10, mid_z_portal, LANTERN)
+            setb(lx, 10, mid_z_portal, LANTERN, HANGING_LANTERN)
         else:
             setb(lx, 10, mid_z_portal, CHAIN)
-            setb(lx, 9, mid_z_portal, LANTERN)
+            setb(lx, 9, mid_z_portal, LANTERN, HANGING_LANTERN)
 
     # Archway gable fill above Y=13 up to roof
     for x in range(4, 33):
@@ -240,8 +248,11 @@ for z in range(1, 60):
 
         is_end_eave = (z <= 2 or z >= 58)
         if dist <= 3 and 5 <= z <= 55:
-            # Central Create glass skylight clerestory
-            setb(x, roof_y, z, H_FRAMED_GLASS if dist > 0 else FRAMED_GLASS)
+            # Central Create lattice glass skylight framed by golden cross-ribs
+            if z in RIB_ZS:
+                setb(x, roof_y, z, GOLD_TRIM)
+            else:
+                setb(x, roof_y, z, TILED_GLASS)
             if dist == 0 and z % 6 == 0:
                 setb(x, roof_y + 1, z, GOLD_TRIM)
         elif is_end_eave:
@@ -268,17 +279,17 @@ for z in RIB_ZS:
         if dist > 3:
             t = (15 - min(15, dist)) / 15.0
             ry = 13 + int(round(9 * (t ** 0.85))) - 1
-            setb(x, ry, z, TIMBER_LOG if x % 2 == 0 else GIRDER)
-    # Cross tie-beam at Y=13
+            setb(x, ry, z, TIMBER_LOG, {'axis': 'x'})
+    # Cross tie-beam at Y=13 (connected horizontal metal girder)
     for x in range(4, 33):
         if x in (9, 18, 27):
             setb(x, 13, z, ANDESITE_CASING)
         else:
-            setb(x, 13, z, GIRDER)
+            setb(x, 13, z, GIRDER, GIRDER_X)
     # Hanging lanterns over platforms
     for lx in (6, 18, 30):
         setb(lx, 12, z, CHAIN)
-        setb(lx, 11, z, LANTERN)
+        setb(lx, 11, z, LANTERN, HANGING_LANTERN)
 
 # =========================================================
 # 5. COVERED CHINESE FOOTBRIDGE (Z=27..33, Y=10..15, X=3..33)
@@ -287,7 +298,10 @@ for z in RIB_ZS:
 for x in range(4, 33):
     for z in range(28, 33):
         if z in (28, 32):
-            setb(x, 10, z, TIMBER_LOG if x % 4 == 0 else DARK_OAK)
+            if x % 4 == 0:
+                setb(x, 10, z, TIMBER_LOG, {'axis': 'x'})
+            else:
+                setb(x, 10, z, DARK_OAK)
             setb(x, 11, z, IRON_BARS if x % 2 == 0 else VERMILION)
             setb(x, 12, z, TILED_GLASS if x % 2 == 0 else VERMILION)
             setb(x, 13, z, DOUGONG_CYAN)
@@ -470,7 +484,7 @@ for bz in (21, 22, 38, 39):
 for lx, lz in [(41, 24), (41, 30), (41, 36), (45, 30)]:
     fill(lx, 14, lz, lx, 17, lz, CHAIN)
     setb(lx, 13, lz, GLOWSTONE)
-    setb(lx, 12, lz, LANTERN)
+    setb(lx, 12, lz, LANTERN, HANGING_LANTERN)
 
 # Entrance Ceremonial Lanterns & Planters on Forecourt (X=49, Z=23 & Z=37)
 for pz in (21, 39):
