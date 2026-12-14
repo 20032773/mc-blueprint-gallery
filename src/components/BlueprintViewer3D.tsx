@@ -252,9 +252,9 @@ export function BlueprintViewer3D({
 
     sceneRefs.current.buckets = newEntries;
 
-    // Position camera nicely on initial load
+    // Position camera nicely on initial load with comfortable margin
     const maxDim = Math.max(sx, sy, sz);
-    camera.position.set(maxDim * 0.9, maxDim * 0.56, maxDim * 0.92);
+    camera.position.set(maxDim * 1.15, maxDim * 0.68, maxDim * 1.18);
     controls.target.set(0, sy * 0.36, 0);
     controls.update();
 
@@ -354,7 +354,7 @@ export function BlueprintViewer3D({
     controls.target.set(0, sy * 0.36, 0);
 
     if (preset === 'iso') {
-      camera.position.set(maxDim * 0.9, maxDim * 0.56, maxDim * 0.92);
+      camera.position.set(maxDim * 1.15, maxDim * 0.68, maxDim * 1.18);
     } else if (preset === 'front') {
       camera.position.set(maxDim * 1.15, sy * 0.55, 0);
     } else if (preset === 'side') {

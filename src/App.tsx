@@ -53,6 +53,10 @@ export function App() {
   });
   const t = getUiText(uiLang);
 
+  useEffect(() => {
+    document.title = t.brandName;
+  }, [t.brandName]);
+
   const [entries, setEntries] = useState<LoadedEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [customMetaMap, setCustomMetaMap] = useState<Record<string, CustomBlueprintMeta>>(() =>

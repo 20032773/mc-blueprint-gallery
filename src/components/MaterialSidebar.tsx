@@ -221,7 +221,7 @@ export function MaterialSidebar({
     setCopiedRowId(id);
     setTimeout(() => {
       setCopiedRowId((cur) => (cur === id ? null : cur));
-    }, 1500);
+    }, 2200);
   };
 
   const addModpack = () => {
@@ -355,11 +355,11 @@ export function MaterialSidebar({
             </span>
             <BlockSwatch blockId={row.id} size={large ? 36 : 32} />
             <div className="mat-info">
-              <div className="mat-title-line">
-                <span className="mat-name">{row.displayName}</span>
+              <span className="mat-name">{row.displayName}</span>
+              <div className="mat-sub-line">
                 <span className="mat-mod">{row.modDisplay}</span>
+                <span className="mat-id mono">{row.id}</span>
               </div>
-              <span className="mat-id mono">{row.id}</span>
             </div>
             <div className="mat-qty">
               <strong className="mono">{row.count.toLocaleString()}</strong>
