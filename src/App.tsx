@@ -20,7 +20,7 @@ import {
   type BlueprintCatalogItem,
   type ParsedBlueprint,
 } from './lib/bg2Parser';
-import { getModDisplayName, type UiLang } from './lib/blockRegistry';
+import { getModDisplayName, loadBlockTextures, type UiLang } from './lib/blockRegistry';
 import { getUiText } from './lib/i18n';
 import {
   readAllCustomMeta,
@@ -109,6 +109,8 @@ export function App() {
         const catalog = (await res.json()) as BlueprintCatalogItem[];
         if (cancelled) return;
         setEntries(catalog.map((meta) => ({ meta })));
+        await loadBlockTextures();
+        if (cancelled) return;
         setLoading(false);
 
         for (const meta of catalog) {

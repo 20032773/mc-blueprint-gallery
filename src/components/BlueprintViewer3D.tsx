@@ -15,7 +15,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import type { ParsedBlueprint } from '../lib/bg2Parser';
-import { getBlockMeta, getBlockTexture, type UiLang } from '../lib/blockRegistry';
+import { createBlockMaterials, getBlockMeta, type UiLang } from '../lib/blockRegistry';
 import { getUiText } from '../lib/i18n';
 
 type LightingMode = 'day' | 'sunset' | 'night';
@@ -33,7 +33,7 @@ interface BlueprintViewer3DProps {
 interface BucketMeshEntry {
   mesh: THREE.InstancedMesh;
   yValues: number[];
-  material: THREE.MeshStandardMaterial;
+  material: THREE.MeshStandardMaterial | THREE.MeshStandardMaterial[];
   baseEmissive: number;
 }
 
@@ -160,7 +160,8 @@ export function BlueprintViewer3D({
     // Dispose old meshes
     for (const b of sceneRefs.current.buckets) {
       scene.remove(b.mesh);
-      b.material.dispose();
+      const mats = Array.isArray(b.material) ? b.material : [b.material];
+      for (const m of new Set(mats)) m.dispose();
     }
     sceneRefs.current.buckets = [];
 
@@ -218,22 +219,11 @@ export function BlueprintViewer3D({
       // Sort by Y ascending so layer slicing is an O(log N) mesh.count update!
       positions.sort((a, b) => a.y - b.y);
       const meta = getBlockMeta(name);
-      const tex = getBlockTexture(meta);
       const baseEmissive = meta.emissive ? meta.emissiveIntensity ?? 0.65 : 0;
-
-      const material = new THREE.MeshStandardMaterial({
-        map: tex,
-        transparent: Boolean(meta.transparent),
-        opacity: meta.opacity ?? 1,
-        roughness: 0.78,
-        metalness: name.includes('brass') || name.includes('girder') || name.includes('copper') ? 0.25 : 0.06,
-        emissive: meta.emissive ? new THREE.Color(meta.color) : new THREE.Color(0x000000),
-        emissiveIntensity: baseEmissive,
-        depthWrite: !meta.transparent,
-      });
+      const material = createBlockMaterials(meta);
 
       const mesh = new THREE.InstancedMesh(boxGeo, material, positions.length);
-      mesh.renderOrder = meta.transparent ? 2 : 0;
+      mesh.renderOrder = meta.transparent || meta.pattern === 'glass' ? 2 : 0;
       const [scX, scY, scZ] = meta.scale ?? [1, 1, 1];
       const yValues: number[] = new Array(positions.length);
 
@@ -327,7 +317,10 @@ export function BlueprintViewer3D({
     const boost = lighting === 'night' ? 1.85 : lighting === 'sunset' ? 1.3 : 0.7;
     for (const b of buckets) {
       if (b.baseEmissive > 0) {
-        b.material.emissiveIntensity = b.baseEmissive * boost;
+        const mats = Array.isArray(b.material) ? b.material : [b.material];
+        for (const m of new Set(mats)) {
+          m.emissiveIntensity = b.baseEmissive * boost;
+        }
       }
     }
   }, [lighting, blueprint]);

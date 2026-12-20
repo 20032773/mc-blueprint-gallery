@@ -1,0 +1,148 @@
+{
+  "create:andesite_casing": {
+    "all": "create__block_andesite_casing.png"
+  },
+  "create:andesite_scaffolding": {
+    "bottom": "create__block_funnel_andesite_funnel_frame.png",
+    "side": "create__block_scaffold_andesite_scaffold.png",
+    "top": "create__block_funnel_andesite_funnel_frame.png"
+  },
+  "create:brass_casing": {
+    "all": "create__block_brass_casing.png"
+  },
+  "create:copper_casing": {
+    "all": "create__block_copper_casing.png"
+  },
+  "create:copper_shingles": {
+    "bottom": "create__block_copper_copper_roof_top.png",
+    "side": "create__block_copper_copper_shingles.png",
+    "top": "create__block_copper_copper_roof_top.png"
+  },
+  "create:cut_crimsite_bricks": {
+    "all": "create__block_palettes_stone_types_brick_crimsite_cut_brick.png"
+  },
+  "create:cut_limestone_bricks": {
+    "all": "create__block_palettes_stone_types_brick_limestone_cut_brick.png"
+  },
+  "create:cut_ochrum": {
+    "all": "create__block_palettes_stone_types_cut_ochrum_cut.png"
+  },
+  "create:framed_glass": {
+    "all": "create__block_palettes_framed_glass.png"
+  },
+  "create:horizontal_framed_glass": {
+    "all": "create__block_palettes_framed_glass.png"
+  },
+  "create:limestone_pillar": {
+    "bottom": "create__block_palettes_stone_types_cap_limestone_cut_cap.png",
+    "side": "create__block_palettes_stone_types_pillar_limestone_cut_pillar.png",
+    "top": "create__block_palettes_stone_types_cap_limestone_cut_cap.png"
+  },
+  "create:metal_girder": {
+    "all": "create__block_industrial_iron_block.png"
+  },
+  "create:oxidized_copper_shingles": {
+    "bottom": "create__block_copper_oxidized_copper_roof_top.png",
+    "side": "create__block_copper_oxidized_copper_shingles.png",
+    "top": "create__block_copper_oxidized_copper_roof_top.png"
+  },
+  "create:tiled_glass": {
+    "all": "create__block_palettes_tiled_glass.png"
+  },
+  "minecraft:bookshelf": {
+    "bottom": "minecraft__block_oak_planks.png",
+    "side": "minecraft__block_bookshelf.png",
+    "top": "minecraft__block_oak_planks.png"
+  },
+  "minecraft:bricks": {
+    "all": "minecraft__block_bricks.png"
+  },
+  "minecraft:chain": {
+    "all": "minecraft__block_chain.png",
+    "cutout": true
+  },
+  "minecraft:cherry_leaves": {
+    "all": "minecraft__block_cherry_leaves.png",
+    "cutout": true
+  },
+  "minecraft:cyan_concrete": {
+    "all": "minecraft__block_cyan_concrete.png"
+  },
+  "minecraft:dark_oak_planks": {
+    "all": "minecraft__block_dark_oak_planks.png"
+  },
+  "minecraft:deepslate_bricks": {
+    "all": "minecraft__block_deepslate_bricks.png"
+  },
+  "minecraft:deepslate_tiles": {
+    "all": "minecraft__block_deepslate_tiles.png"
+  },
+  "minecraft:glowstone": {
+    "all": "minecraft__block_glowstone.png"
+  },
+  "minecraft:gravel": {
+    "all": "minecraft__block_gravel.png"
+  },
+  "minecraft:iron_bars": {
+    "all": "minecraft__block_iron_bars.png",
+    "cutout": true
+  },
+  "minecraft:lantern": {
+    "all": "minecraft__block_lantern.png",
+    "cutout": true
+  },
+  "minecraft:lightning_rod": {
+    "all": "minecraft__block_lightning_rod.png"
+  },
+  "minecraft:oak_leaves": {
+    "all": "minecraft__block_oak_leaves.png",
+    "cutout": true,
+    "tint": "#59ae30"
+  },
+  "minecraft:ochre_froglight": {
+    "bottom": "minecraft__block_ochre_froglight_top.png",
+    "side": "minecraft__block_ochre_froglight_side.png",
+    "top": "minecraft__block_ochre_froglight_top.png"
+  },
+  "minecraft:polished_andesite": {
+    "all": "minecraft__block_polished_andesite.png"
+  },
+  "minecraft:polished_deepslate": {
+    "all": "minecraft__block_polished_deepslate.png"
+  },
+  "minecraft:polished_diorite": {
+    "all": "minecraft__block_polished_diorite.png"
+  },
+  "minecraft:red_concrete": {
+    "all": "minecraft__block_red_concrete.png"
+  },
+  "minecraft:red_terracotta": {
+    "all": "minecraft__block_red_terracotta.png"
+  },
+  "minecraft:spruce_planks": {
+    "all": "minecraft__block_spruce_planks.png"
+  },
+  "minecraft:spruce_slab": {
+    "all": "minecraft__block_spruce_planks.png"
+  },
+  "minecraft:spruce_stairs": {
+    "all": "minecraft__block_spruce_planks.png"
+  },
+  "minecraft:stone_bricks": {
+    "all": "minecraft__block_stone_bricks.png"
+  },
+  "minecraft:stripped_dark_oak_log": {
+    "bottom": "minecraft__block_stripped_dark_oak_log_top.png",
+    "side": "minecraft__block_stripped_dark_oak_log.png",
+    "top": "minecraft__block_stripped_dark_oak_log_top.png"
+  },
+  "minecraft:white_concrete": {
+    "all": "minecraft__block_white_concrete.png"
+  },
+  "minecraft:yellow_concrete": {
+    "all": "minecraft__block_yellow_concrete.png"
+  },
+  "minecraft:yellow_terracotta": {
+    "all": "minecraft__block_yellow_terracotta.png"
+  }
+}

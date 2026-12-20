@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ParsedBlueprint } from './bg2Parser';
-import { getBlockMeta, getBlockTexture } from './blockRegistry';
+import { createBlockMaterials, getBlockMeta } from './blockRegistry';
 
 const thumbCache = new Map<string, string>();
 
@@ -89,18 +89,9 @@ export function renderBlueprintThumbnail(id: string, bp: ParsedBlueprint): strin
 
   for (const [name, positions] of buckets.entries()) {
     const meta = getBlockMeta(name);
-    const tex = getBlockTexture(meta);
-    const mat = new THREE.MeshStandardMaterial({
-      map: tex,
-      transparent: Boolean(meta.transparent),
-      opacity: meta.opacity ?? 1,
-      roughness: 0.78,
-      metalness: name.includes('brass') || name.includes('girder') || name.includes('copper') ? 0.25 : 0.06,
-      emissive: meta.emissive ? new THREE.Color(meta.color) : new THREE.Color(0x000000),
-      emissiveIntensity: meta.emissive ? 0.45 : 0,
-      depthWrite: !meta.transparent,
-    });
-    createdMats.push(mat);
+    const mat = createBlockMaterials(meta, { emissiveScale: 0.65 });
+    const mats = Array.isArray(mat) ? mat : [mat];
+    for (const m of new Set(mats)) createdMats.push(m);
 
     const mesh = new THREE.InstancedMesh(boxGeo, mat, positions.length);
     const [scX, scY, scZ] = meta.scale ?? [1, 1, 1];

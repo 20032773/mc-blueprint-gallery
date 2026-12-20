@@ -515,6 +515,190 @@ export function getBlockMeta(id: string): BlockMeta {
   };
 }
 
+// Real extracted in-game texture manifest & cache
+export interface BlockTextureManifestEntry {
+  all?: string;
+  top?: string;
+  bottom?: string;
+  side?: string;
+  tint?: string;
+  cutout?: boolean;
+  glass?: boolean;
+}
+
+const textureManifest: Record<string, BlockTextureManifestEntry> = {};
+const realTextureCache = new Map<string, THREE.CanvasTexture>();
+let realTexturesPromise: Promise<void> | null = null;
+
+function buildCanvasTextureFromImage(
+  img: HTMLImageElement,
+  tint?: string
+): THREE.CanvasTexture {
+  // Crop animated vertical strips (e.g. lantern.png 16x48) to first square frame
+  const size = Math.max(1, Math.min(img.naturalWidth || 16, img.naturalHeight || 16));
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, 0, 0, size, size, 0, 0, size, size);
+
+  if (tint) {
+    const num = Number.parseInt(tint.replace('#', ''), 16);
+    const tr = ((num >> 16) & 0xff) / 255;
+    const tg = ((num >> 8) & 0xff) / 255;
+    const tb = (num & 0xff) / 255;
+    const imgData = ctx.getImageData(0, 0, size, size);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] === 0) continue;
+      d[i] = Math.round(d[i] * tr);
+      d[i + 1] = Math.round(d[i + 1] * tg);
+      d[i + 2] = Math.round(d[i + 2] * tb);
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function loadBlockTextures(): Promise<void> {
+  if (realTexturesPromise) return realTexturesPromise;
+  realTexturesPromise = (async () => {
+    try {
+      const res = await fetch('./textures/manifest.json');
+      if (!res.ok) return;
+      const manifest = (await res.json()) as Record<string, BlockTextureManifestEntry>;
+      Object.assign(textureManifest, manifest);
+
+      const uniqueFiles = new Set<string>();
+      for (const entry of Object.values(manifest)) {
+        if (entry.all) uniqueFiles.add(entry.all);
+        if (entry.top) uniqueFiles.add(entry.top);
+        if (entry.bottom) uniqueFiles.add(entry.bottom);
+        if (entry.side) uniqueFiles.add(entry.side);
+      }
+
+      const loadedImages = new Map<string, HTMLImageElement>();
+      await Promise.all(
+        Array.from(uniqueFiles).map(
+          (fname) =>
+            new Promise<void>((resolve) => {
+              const img = new Image();
+              img.crossOrigin = 'anonymous';
+              img.onload = () => {
+                loadedImages.set(fname, img);
+                resolve();
+              };
+              img.onerror = () => resolve();
+              img.src = `./textures/blocks/${fname}`;
+            })
+        )
+      );
+
+      for (const [id, entry] of Object.entries(manifest)) {
+        for (const face of ['all', 'top', 'bottom', 'side'] as const) {
+          const fname = entry[face];
+          if (!fname) continue;
+          const img = loadedImages.get(fname);
+          if (!img) continue;
+          const cacheKey = `${fname}|${entry.tint ?? ''}`;
+          if (!realTextureCache.has(cacheKey)) {
+            realTextureCache.set(cacheKey, buildCanvasTextureFromImage(img, entry.tint));
+          }
+          // Store per-id face shortcut
+          realTextureCache.set(`${id}:${face}`, realTextureCache.get(cacheKey)!);
+        }
+      }
+    } catch {
+      // Safe fallback to procedural textures
+    }
+  })();
+  return realTexturesPromise;
+}
+
+function getRealFaceTexture(id: string, face: 'all' | 'top' | 'bottom' | 'side'): THREE.CanvasTexture | undefined {
+  return realTextureCache.get(`${id}:${face}`) ?? realTextureCache.get(`${id}:all`);
+}
+
+function makeMaterialForTexture(
+  meta: BlockMeta,
+  tex: THREE.CanvasTexture,
+  entry: BlockTextureManifestEntry | undefined,
+  emissiveScale: number
+): THREE.MeshStandardMaterial {
+  const isCutout = Boolean(entry?.cutout);
+  const isGlass = Boolean(entry?.glass) || meta.pattern === 'glass';
+  const baseEmissive = meta.emissive ? (meta.emissiveIntensity ?? 0.65) * emissiveScale : 0;
+
+  if (isCutout) {
+    return new THREE.MeshStandardMaterial({
+      map: tex,
+      alphaTest: 0.45,
+      transparent: false,
+      depthWrite: true,
+      side: THREE.DoubleSide,
+      roughness: 0.85,
+      metalness: 0.04,
+      emissive: meta.emissive ? new THREE.Color('#ffe6a8') : new THREE.Color(0x000000),
+      emissiveMap: meta.emissive ? tex : null,
+      emissiveIntensity: baseEmissive,
+    });
+  }
+
+  if (isGlass) {
+    return new THREE.MeshStandardMaterial({
+      map: tex,
+      transparent: true,
+      opacity: entry ? 0.88 : meta.opacity ?? 0.45,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      roughness: 0.35,
+      metalness: 0.08,
+    });
+  }
+
+  return new THREE.MeshStandardMaterial({
+    map: tex,
+    transparent: Boolean(!entry && meta.transparent),
+    opacity: entry ? 1 : meta.opacity ?? 1,
+    roughness: 0.86,
+    metalness: meta.id.includes('brass') || meta.id.includes('girder') || meta.id.includes('copper') ? 0.2 : 0.04,
+    emissive: meta.emissive ? new THREE.Color('#ffe6a8') : new THREE.Color(0x000000),
+    emissiveMap: meta.emissive && entry ? tex : null,
+    emissiveIntensity: baseEmissive,
+    depthWrite: !(!entry && meta.transparent),
+  });
+}
+
+export function createBlockMaterials(
+  meta: BlockMeta,
+  options?: { emissiveScale?: number }
+): THREE.MeshStandardMaterial | THREE.MeshStandardMaterial[] {
+  const emissiveScale = options?.emissiveScale ?? 1;
+  const entry = textureManifest[meta.id];
+  const sideTex = getRealFaceTexture(meta.id, 'side');
+  const topTex = getRealFaceTexture(meta.id, 'top');
+  const bottomTex = getRealFaceTexture(meta.id, 'bottom');
+
+  if (sideTex && topTex && bottomTex && (topTex !== sideTex || bottomTex !== sideTex)) {
+    const mSide = makeMaterialForTexture(meta, sideTex, entry, emissiveScale);
+    const mTop = makeMaterialForTexture(meta, topTex, entry, emissiveScale);
+    const mBottom = mTop === mSide ? mSide : makeMaterialForTexture(meta, bottomTex, entry, emissiveScale);
+    // Three.js BoxGeometry material order: +X, -X, +Y, -Y, +Z, -Z
+    return [mSide, mSide, mTop, mBottom, mSide, mSide];
+  }
+
+  const singleTex = sideTex ?? getBlockTexture(meta);
+  return makeMaterialForTexture(meta, singleTex, entry, emissiveScale);
+}
+
 // Procedural 16x16 Minecraft-style pixel art CanvasTexture cache
 const textureCache = new Map<string, THREE.CanvasTexture>();
 
@@ -527,6 +711,8 @@ function shadeHex(hex: string, delta: number): string {
 }
 
 export function getBlockTexture(meta: BlockMeta): THREE.CanvasTexture {
+  const real = getRealFaceTexture(meta.id, 'side') ?? getRealFaceTexture(meta.id, 'all');
+  if (real) return real;
   const cached = textureCache.get(meta.id);
   if (cached) return cached;
 
