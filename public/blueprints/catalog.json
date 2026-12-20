@@ -32,5 +32,22 @@
     "blockCount": 11177,
     "featured": true,
     "notes": "100% 使用好合成的陶瓦、混凝土、石磚、深板岩、閃長岩與基礎 Create 安山建材（無銅、無黃銅）；兩端皆開放 7×9 雙軌通道，並預留礫石道碴與枕木床方便自行鋪設 Create 火車軌道。"
+  },
+  {
+    "id": "create-scifi-maglev-train-v1",
+    "name": "Create 現代科技感磁浮高速列車（5 格寬三節雙頭編組）",
+    "subtitle": "5×7×53 雙頭流線磁浮車頭 × 全景商務客車 × 自動裝卸貨運尾車 × 轉向架預留槽",
+    "description": "專為 7×9 雙軌車站量身打造的現代科技感大型 Create 列車（寬 5 格、高 7 格、全長 53 格）。由三節獨立車廂組成：前端流線子彈頭與核融合能源艙、中段全景玻璃天窗商務客車、後段裝配 30 格物品保險庫與雙側移動式物品介面的自動貨運兼反向駕駛尾車。車底中央 Y=0 預留全通淨空槽可直接對齊轉向架貼上，且每節車廂間留有 1 格空氣縫隙方便強力膠分段黏合。",
+    "file": "blueprints/create-scifi-maglev-train-v1.txt",
+    "author": "Aqua_OUO & Antigravity",
+    "mcVersion": "1.21.1 NeoForge",
+    "modpacks": ["All the Mons (ATMons)", "All the Mods 10 (ATM10)", "Create 機械動力通用包"],
+    "tool": "Building Gadgets 2",
+    "mods": ["原版 Minecraft", "Create 機械動力"],
+    "tags": ["現代科技", "Create 機械動力", "火車列車", "5格寬大型列車", "雙頭駕駛", "自動裝卸貨運"],
+    "dimensions": { "x": 5, "y": 7, "z": 53 },
+    "blockCount": 936,
+    "featured": true,
+    "notes": "組裝教學：先鋪設直線 Create 軌道並於每節車廂各放 2 個轉向架（建議位置 Z=4/14、22/31、39/48）→ 將藍圖貼在轉向架上方（車底 Y=0 中央全空不撞軌）→ 使用強力膠分開黏合三節車廂（避開 Z=18 與 Z=35 空隙）→ 按下組裝列車即可雙向行駛與自動上下貨！"
   }
 ]
