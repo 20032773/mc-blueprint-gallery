@@ -20,7 +20,12 @@ import {
   type BlueprintCatalogItem,
   type ParsedBlueprint,
 } from './lib/bg2Parser';
-import { getModDisplayName, loadBlockTextures, type UiLang } from './lib/blockRegistry';
+import {
+  ensureTexturesForBlockIds,
+  getModDisplayName,
+  loadBlockTextureManifest,
+  type UiLang,
+} from './lib/blockRegistry';
 import { getUiText } from './lib/i18n';
 import {
   readAllCustomMeta,
@@ -109,7 +114,7 @@ export function App() {
         const catalog = (await res.json()) as BlueprintCatalogItem[];
         if (cancelled) return;
         setEntries(catalog.map((meta) => ({ meta })));
-        await loadBlockTextures();
+        await loadBlockTextureManifest();
         if (cancelled) return;
         setLoading(false);
 
@@ -117,6 +122,7 @@ export function App() {
           try {
             const text = await fetch(`./${meta.file}`).then((r) => r.text());
             const parsed = parseBG2Template(text);
+            await ensureTexturesForBlockIds(parsed.palette.map((p) => p.name));
             const thumbUrl = renderBlueprintThumbnail(meta.id, parsed);
             if (cancelled) return;
             setEntries((prev) =>
@@ -592,7 +598,9 @@ export function App() {
               tags: importedMeta.tags,
             });
             setCustomMetaMap({ ...updated });
-            setCustomBlueprint(bp);
+            ensureTexturesForBlockIds(bp.palette.map((p) => p.name)).then(() => {
+              setCustomBlueprint(bp);
+            });
           }}
         />
       )}

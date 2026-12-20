@@ -496,22 +496,79 @@ export function getBlockMeta(id: string): BlockMeta {
   if (known) {
     return { id, modName, ...known };
   }
-  const isGlass = rawName.includes('glass');
-  const isLight = rawName.includes('lamp') || rawName.includes('lantern') || rawName.includes('glow');
+  const isGlass = rawName.includes('glass') || rawName.includes('ice') || rawName === 'honey_block' || rawName === 'slime_block';
+  const isWater = rawName === 'water' || rawName === 'bubble_column';
+  const isLight =
+    rawName.includes('lamp') ||
+    rawName.includes('lantern') ||
+    rawName.includes('glow') ||
+    rawName === 'lava' ||
+    rawName === 'magma_block' ||
+    rawName === 'end_rod' ||
+    rawName === 'beacon' ||
+    rawName === 'shroomlight';
   const isBrick = rawName.includes('brick');
   const isPlank = rawName.includes('plank') || rawName.includes('wood');
   const prettyName = rawName.replace(/_/g, ' ');
+
+  let scale: [number, number, number] | undefined;
+  let nonFullBlock = isGlass || isWater || rawName.includes('leaves');
+  if (rawName.endsWith('_slab')) {
+    scale = [1, 0.5, 1];
+    nonFullBlock = true;
+  } else if (rawName.endsWith('_stairs')) {
+    scale = [1, 0.72, 1];
+    nonFullBlock = true;
+  } else if (rawName.endsWith('_wall')) {
+    scale = [0.62, 1, 0.62];
+    nonFullBlock = true;
+  } else if (rawName.endsWith('_fence_gate')) {
+    scale = [1, 0.85, 0.25];
+    nonFullBlock = true;
+  } else if (rawName.endsWith('_fence')) {
+    scale = [0.32, 1, 0.32];
+    nonFullBlock = true;
+  } else if (rawName.endsWith('_pane') || rawName.endsWith('_bars') || rawName === 'iron_bars') {
+    scale = [0.92, 1, 0.18];
+    nonFullBlock = true;
+  } else if (rawName.endsWith('_trapdoor')) {
+    scale = [1, 0.18, 1];
+    nonFullBlock = true;
+  } else if (rawName.endsWith('_door')) {
+    scale = [1, 1, 0.18];
+    nonFullBlock = true;
+  } else if (rawName.endsWith('_button') || rawName.endsWith('_pressure_plate')) {
+    scale = [0.6, 0.14, 0.6];
+    nonFullBlock = true;
+  } else if (rawName === 'ladder') {
+    scale = [1, 1, 0.12];
+    nonFullBlock = true;
+  } else if (rawName === 'lever' || rawName === 'torch' || rawName.endsWith('_torch') || rawName === 'end_rod') {
+    scale = [0.24, 0.82, 0.24];
+    nonFullBlock = true;
+  } else if (rawName === 'flower_pot') {
+    scale = [0.45, 0.45, 0.45];
+    nonFullBlock = true;
+  } else if (rawName === 'anvil' || rawName.endsWith('_anvil')) {
+    scale = [0.75, 0.95, 0.95];
+    nonFullBlock = true;
+  } else if (rawName === 'hopper' || rawName === 'cauldron' || rawName.endsWith('_cauldron') || rawName === 'grindstone') {
+    scale = [0.88, 0.92, 0.88];
+    nonFullBlock = true;
+  }
+
   return {
     id,
     zhName: prettyName,
     modName,
     color: hashColor(id),
     pattern: isGlass ? 'glass' : isLight ? 'glow' : isBrick ? 'bricks' : isPlank ? 'planks' : 'stone',
-    transparent: isGlass,
-    opacity: isGlass ? 0.45 : 1,
+    transparent: isGlass || isWater,
+    opacity: isGlass || isWater ? 0.65 : 1,
     emissive: isLight,
     emissiveIntensity: isLight ? 0.75 : 0,
-    nonFullBlock: isGlass,
+    scale,
+    nonFullBlock,
   };
 }
 
@@ -524,11 +581,13 @@ export interface BlockTextureManifestEntry {
   tint?: string;
   cutout?: boolean;
   glass?: boolean;
+  emissive?: boolean;
 }
 
 const textureManifest: Record<string, BlockTextureManifestEntry> = {};
 const realTextureCache = new Map<string, THREE.CanvasTexture>();
-let realTexturesPromise: Promise<void> | null = null;
+const loadedImagesCache = new Map<string, HTMLImageElement>();
+let manifestPromise: Promise<void> | null = null;
 
 function buildCanvasTextureFromImage(
   img: HTMLImageElement,
@@ -568,59 +627,76 @@ function buildCanvasTextureFromImage(
   return tex;
 }
 
-export function loadBlockTextures(): Promise<void> {
-  if (realTexturesPromise) return realTexturesPromise;
-  realTexturesPromise = (async () => {
+export function loadBlockTextureManifest(): Promise<void> {
+  if (manifestPromise) return manifestPromise;
+  manifestPromise = (async () => {
     try {
       const res = await fetch('./textures/manifest.json');
       if (!res.ok) return;
       const manifest = (await res.json()) as Record<string, BlockTextureManifestEntry>;
       Object.assign(textureManifest, manifest);
-
-      const uniqueFiles = new Set<string>();
-      for (const entry of Object.values(manifest)) {
-        if (entry.all) uniqueFiles.add(entry.all);
-        if (entry.top) uniqueFiles.add(entry.top);
-        if (entry.bottom) uniqueFiles.add(entry.bottom);
-        if (entry.side) uniqueFiles.add(entry.side);
-      }
-
-      const loadedImages = new Map<string, HTMLImageElement>();
-      await Promise.all(
-        Array.from(uniqueFiles).map(
-          (fname) =>
-            new Promise<void>((resolve) => {
-              const img = new Image();
-              img.crossOrigin = 'anonymous';
-              img.onload = () => {
-                loadedImages.set(fname, img);
-                resolve();
-              };
-              img.onerror = () => resolve();
-              img.src = `./textures/blocks/${fname}`;
-            })
-        )
-      );
-
-      for (const [id, entry] of Object.entries(manifest)) {
-        for (const face of ['all', 'top', 'bottom', 'side'] as const) {
-          const fname = entry[face];
-          if (!fname) continue;
-          const img = loadedImages.get(fname);
-          if (!img) continue;
-          const cacheKey = `${fname}|${entry.tint ?? ''}`;
-          if (!realTextureCache.has(cacheKey)) {
-            realTextureCache.set(cacheKey, buildCanvasTextureFromImage(img, entry.tint));
-          }
-          // Store per-id face shortcut
-          realTextureCache.set(`${id}:${face}`, realTextureCache.get(cacheKey)!);
-        }
-      }
     } catch {
       // Safe fallback to procedural textures
     }
   })();
-  return realTexturesPromise;
+  return manifestPromise;
+}
+
+// Back-compat alias (now loads only the lightweight manifest JSON)
+export const loadBlockTextures = loadBlockTextureManifest;
+
+/** On-demand loader: fetches only the real PNG textures needed by the given block IDs. */
+export async function ensureTexturesForBlockIds(blockIds: Iterable<string>): Promise<void> {
+  await loadBlockTextureManifest();
+
+  const filesToLoad = new Set<string>();
+  const relevantIds: string[] = [];
+  for (const id of blockIds) {
+    const entry = textureManifest[id];
+    if (!entry) continue;
+    relevantIds.push(id);
+    for (const face of ['all', 'top', 'bottom', 'side'] as const) {
+      const fname = entry[face];
+      if (!fname) continue;
+      if (!loadedImagesCache.has(fname)) {
+        filesToLoad.add(fname);
+      }
+    }
+  }
+
+  if (filesToLoad.size > 0) {
+    await Promise.all(
+      Array.from(filesToLoad).map(
+        (fname) =>
+          new Promise<void>((resolve) => {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+              loadedImagesCache.set(fname, img);
+              resolve();
+            };
+            img.onerror = () => resolve();
+            img.src = `./textures/blocks/${fname}`;
+          })
+      )
+    );
+  }
+
+  for (const id of relevantIds) {
+    const entry = textureManifest[id];
+    if (!entry) continue;
+    for (const face of ['all', 'top', 'bottom', 'side'] as const) {
+      const fname = entry[face];
+      if (!fname) continue;
+      const img = loadedImagesCache.get(fname);
+      if (!img) continue;
+      const cacheKey = `${fname}|${entry.tint ?? ''}`;
+      if (!realTextureCache.has(cacheKey)) {
+        realTextureCache.set(cacheKey, buildCanvasTextureFromImage(img, entry.tint));
+      }
+      realTextureCache.set(`${id}:${face}`, realTextureCache.get(cacheKey)!);
+    }
+  }
 }
 
 function getRealFaceTexture(id: string, face: 'all' | 'top' | 'bottom' | 'side'): THREE.CanvasTexture | undefined {
@@ -635,7 +711,8 @@ function makeMaterialForTexture(
 ): THREE.MeshStandardMaterial {
   const isCutout = Boolean(entry?.cutout);
   const isGlass = Boolean(entry?.glass) || meta.pattern === 'glass';
-  const baseEmissive = meta.emissive ? (meta.emissiveIntensity ?? 0.65) * emissiveScale : 0;
+  const isEmissive = Boolean(meta.emissive || entry?.emissive);
+  const baseEmissive = isEmissive ? (meta.emissiveIntensity ?? 0.65) * emissiveScale : 0;
 
   if (isCutout) {
     return new THREE.MeshStandardMaterial({
@@ -646,17 +723,18 @@ function makeMaterialForTexture(
       side: THREE.DoubleSide,
       roughness: 0.85,
       metalness: 0.04,
-      emissive: meta.emissive ? new THREE.Color('#ffe6a8') : new THREE.Color(0x000000),
-      emissiveMap: meta.emissive ? tex : null,
+      emissive: isEmissive ? new THREE.Color('#ffe6a8') : new THREE.Color(0x000000),
+      emissiveMap: isEmissive ? tex : null,
       emissiveIntensity: baseEmissive,
     });
   }
 
   if (isGlass) {
+    const isFramed = meta.id.startsWith('create:');
     return new THREE.MeshStandardMaterial({
       map: tex,
       transparent: true,
-      opacity: entry ? 0.88 : meta.opacity ?? 0.45,
+      opacity: entry ? (isFramed ? 0.86 : 0.72) : meta.opacity ?? 0.45,
       depthWrite: false,
       side: THREE.DoubleSide,
       roughness: 0.35,
@@ -670,8 +748,8 @@ function makeMaterialForTexture(
     opacity: entry ? 1 : meta.opacity ?? 1,
     roughness: 0.86,
     metalness: meta.id.includes('brass') || meta.id.includes('girder') || meta.id.includes('copper') ? 0.2 : 0.04,
-    emissive: meta.emissive ? new THREE.Color('#ffe6a8') : new THREE.Color(0x000000),
-    emissiveMap: meta.emissive && entry ? tex : null,
+    emissive: isEmissive ? new THREE.Color('#ffe6a8') : new THREE.Color(0x000000),
+    emissiveMap: isEmissive && entry ? tex : null,
     emissiveIntensity: baseEmissive,
     depthWrite: !(!entry && meta.transparent),
   });

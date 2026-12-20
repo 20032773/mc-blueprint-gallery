@@ -15,7 +15,12 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import type { ParsedBlueprint } from '../lib/bg2Parser';
-import { createBlockMaterials, getBlockMeta, type UiLang } from '../lib/blockRegistry';
+import {
+  createBlockMaterials,
+  ensureTexturesForBlockIds,
+  getBlockMeta,
+  type UiLang,
+} from '../lib/blockRegistry';
 import { getUiText } from '../lib/i18n';
 
 type LightingMode = 'day' | 'sunset' | 'night';
@@ -52,6 +57,18 @@ export function BlueprintViewer3D({
   const [lighting, setLighting] = useState<LightingMode>('day');
   const [showGrid, setShowGrid] = useState(true);
   const [autoRotate, setAutoRotate] = useState(false);
+  const [texVersion, setTexVersion] = useState(0);
+
+  // Lazy-load only the real textures needed for this blueprint
+  useEffect(() => {
+    let cancelled = false;
+    ensureTexturesForBlockIds(blueprint.palette.map((p) => p.name)).then(() => {
+      if (!cancelled) setTexVersion((v) => v + 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [blueprint]);
 
   const sceneRefs = useRef<{
     camera?: THREE.PerspectiveCamera;
@@ -262,7 +279,7 @@ export function BlueprintViewer3D({
       boxGeo.dispose();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blueprint]);
+  }, [blueprint, texVersion]);
 
   // Apply Y-axis Layer Slicer instantaneously
   useEffect(() => {
