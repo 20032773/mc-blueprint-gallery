@@ -49,5 +49,22 @@
     "blockCount": 1108,
     "featured": true,
     "notes": "組裝教學：先鋪設直線 Create 軌道並於每節車廂各放 2 個轉向架（建議位置 Z=4/17、25/35、43/53）→ 將藍圖貼在轉向架上方（車底 Y=0 中央全空不撞軌）→ 使用強力膠分開黏合三節車廂（避開 Z=21 與 Z=39 空隙）→ 按下組裝列車即可冒煙雙向行駛與自動上下貨！"
+  },
+  {
+    "id": "create-panorama-tech-train-v1",
+    "name": "Create 輕科技全景展望兩節列車（5 格寬景觀車頭）",
+    "subtitle": "5×7×37 兩節精簡編組 × 270° 全景玻璃景觀駕駛室 × Create 黃銅工業×青光輕科技",
+    "description": "依照兩節轉向架長度量身打造的 Create × 輕科技全景觀光列車（寬 5 格、高 7 格、全長 37 格）。前後雙頭皆採用 270° 無遮蔽玻璃環景駕駛室，坐在列車長位置可以直接俯瞰沿途風景；車體融合 Create 黃銅機殼、工業鐵、列車機殼與清爽的白色／青色發光燈條，搭配大片水平邊框玻璃窗、玻璃天窗、雙側登車門與黃銅蒸汽汽笛。",
+    "file": "blueprints/create-panorama-tech-train-v1.txt",
+    "author": "Aqua_OUO & Antigravity",
+    "mcVersion": "1.21.1 NeoForge",
+    "modpacks": ["All the Mons (ATMons)", "All the Mods 10 (ATM10)", "Create 機械動力通用包"],
+    "tool": "Building Gadgets 2",
+    "mods": ["原版 Minecraft", "Create 機械動力"],
+    "tags": ["全景展望", "Create 機械動力", "輕科技風", "火車列車", "兩節編組", "雙頭駕駛"],
+    "dimensions": { "x": 5, "y": 7, "z": 37 },
+    "blockCount": 632,
+    "featured": true,
+    "notes": "組裝教學：車底 Y=0 中央全空且兩側已避開轉向架輪組位置，可直接對齊現有兩節轉向架貼上 → 使用強力膠分別黏合第一節（Z=0..18）與第二節（Z=20..36），避開 Z=19 空氣縫隙 → 按下組裝列車即可雙向駕駛賞景！"
   }
 ]
