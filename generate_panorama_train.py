@@ -15,14 +15,15 @@ with zipfile.ZipFile(CREATE_JAR) as zf:
 with open(MANIFEST_PATH, 'r', encoding='utf-8') as f:
     TEXTURE_MANIFEST = json.load(f)
 
-# Dimensions: 5 wide x 7 tall x 37 long (2-car Create × Light-Tech Panoramic Observation Train)
-#   Car 1 (270° Scenic Panorama Lead Car)       : Z = 0..18  (19 blocks)
-#   Coupling Air Gap                            : Z = 19     (100% open air for Super Glue)
-#   Car 2 (Observation Lounge + Rear Panorama)  : Z = 20..36 (17 blocks)
+# Dimensions: 5 wide x 6 tall x 38 long (3-car Compact Dark Create × Light-Tech Panoramic Train)
+#   Car 1 (Dark 270° Panorama Lead Car)   : Z = 0..11  (12 blocks)
+#   Coupling Air Gap 1                    : Z = 12     (100% open air for Super Glue)
+#   Car 2 (Dark Scenic Observation Coach) : Z = 13..24 (12 blocks)
+#   Coupling Air Gap 2                    : Z = 25     (100% open air for Super Glue)
+#   Car 3 (Dark 270° Panorama Rear Car)   : Z = 26..37 (12 blocks)
 # Center Y=0 (X=1..3) is 100% open air so pasting over placed Train Bogeys & tracks is collision-free!
-SX, SY, SZ = 5, 7, 37
-# Leave generous side skirt cutouts around typical 2-car bogey zones
-SKIRT_KEEP_Z = {0, 1, 8, 9, 10, 11, 26, 27, 28, 29, 35, 36}
+SX, SY, SZ = 5, 6, 38
+SKIRT_KEEP_Z = {5, 6, 18, 19, 31, 32}
 
 grid = {}
 
@@ -49,281 +50,314 @@ def fill(x1, y1, z1, x2, y2, z2, name, props=None):
 
 
 # =========================================================
-# CREATE × LIGHT-TECH PANORAMIC PALETTE (100% verified)
+# DARK CREATE × SUBTLE TECH PALETTE (100% verified)
 # =========================================================
-BRASS = 'create:brass_casing'
-RAIL_CASING = 'create:railway_casing'
 IND_IRON = 'create:industrial_iron_block'
-FRAMED_GLASS = 'create:framed_glass'
+RAIL_CASING = 'create:railway_casing'
+BRASS = 'create:brass_casing'
 H_FRAMED_GLASS = 'create:horizontal_framed_glass'
+FRAMED_GLASS = 'create:framed_glass'
 CONTROLS = 'create:controls'
-CYAN_SEAT = 'create:cyan_seat'
-BLUE_SEAT = 'create:light_blue_seat'
-WHITE_SEAT = 'create:white_seat'
+GRAY_SEAT = 'create:gray_seat'
+BLACK_SEAT = 'create:black_seat'
 DISPLAY = 'create:display_board'
 WHISTLE = 'create:steam_whistle'
 
-WHITE = 'minecraft:white_concrete'
-LIGHT_GRAY = 'minecraft:light_gray_concrete'
-CYAN = 'minecraft:cyan_concrete'
+DS_TILES = 'minecraft:deepslate_tiles'
 SLATE = 'minecraft:polished_deepslate'
 SLATE_SLAB = 'minecraft:polished_deepslate_slab'
 SLATE_STAIRS = 'minecraft:polished_deepslate_stairs'
-QUARTZ_SLAB = 'minecraft:quartz_slab'
-QUARTZ_STAIRS = 'minecraft:quartz_stairs'
-CYAN_GLASS = 'minecraft:cyan_stained_glass'
+GRAY = 'minecraft:gray_concrete'
+CYAN_TERRA = 'minecraft:cyan_terracotta'
+BLACK_GLASS = 'minecraft:black_stained_glass'
 RED_GLASS = 'minecraft:red_stained_glass'
+SOUL_LANTERN = 'minecraft:soul_lantern'
 SEA_LANTERN = 'minecraft:sea_lantern'
 GLOWSTONE = 'minecraft:glowstone'
 IRON_TRAP = 'minecraft:iron_trapdoor'
-END_ROD = 'minecraft:end_rod'
 DARK_OAK = 'minecraft:dark_oak_planks'
+SPRUCE_SLAB = 'minecraft:spruce_slab'
 
 
 def add_side_skirt(z):
-    """Low aerodynamic side skirts only between bogeys so big steam wheels stay visible."""
+    """Minimal dark side skirts only between bogeys so big steam wheels stay exposed."""
     if z not in SKIRT_KEEP_Z:
         return
-    b = CYAN if z in (9, 10, 27, 28) else SLATE_SLAB
-    p = None if b == CYAN else {'type': 'top'}
-    setb(0, 0, z, b, p)
-    setb(4, 0, z, b, p)
+    setb(0, 0, z, SLATE_SLAB, {'type': 'top'})
+    setb(4, 0, z, SLATE_SLAB, {'type': 'top'})
+
+
+def add_bulkhead(z, display_facing=None):
+    """Dark iron + brass gangway bulkhead with 1x3 center pass-through."""
+    fill(0, 1, z, 4, 1, z, IND_IRON)
+    for x in (0, 1, 3, 4):
+        setb(x, 2, z, IND_IRON if x in (0, 4) else BRASS)
+        setb(x, 3, z, DS_TILES if x in (0, 4) else IND_IRON)
+        setb(x, 4, z, IND_IRON if x in (0, 4) else DS_TILES)
+    if display_facing:
+        setb(2, 4, z, DISPLAY, {'facing': display_facing, 'up': 'false', 'down': 'false', 'waterlogged': 'false'})
+    setb(0, 5, z, SLATE_SLAB, {'type': 'bottom'})
+    fill(1, 5, z, 3, 5, z, DS_TILES)
+    setb(4, 5, z, SLATE_SLAB, {'type': 'bottom'})
 
 
 # =========================================================
-# CAR 1: 270° SCENIC PANORAMA LEAD CAR (Z = 0..18)
+# CAR 1: DARK 270° PANORAMA LEAD CAR (Z = 0..11, 12 blocks)
 # =========================================================
-# Z = 0: Sleek Lower Bumper + Twin Headlights + Open Glass Nose
+# Z = 0: Low dark sloped nose bumper + 2 headlights + full-clear windshield
 setb(0, 1, 0, SLATE_SLAB, {'type': 'top'})
 setb(1, 1, 0, SEA_LANTERN)
 setb(2, 1, 0, IND_IRON)
 setb(3, 1, 0, SEA_LANTERN)
 setb(4, 1, 0, SLATE_SLAB, {'type': 'top'})
-fill(1, 2, 0, 3, 3, 0, H_FRAMED_GLASS)  # Unobstructed front glass!
-setb(0, 2, 0, CYAN_GLASS)
-setb(4, 2, 0, CYAN_GLASS)
-setb(1, 4, 0, QUARTZ_STAIRS, {'facing': 'south', 'half': 'bottom'})
-setb(2, 4, 0, CYAN_GLASS)
-setb(3, 4, 0, QUARTZ_STAIRS, {'facing': 'south', 'half': 'bottom'})
+setb(0, 2, 0, BLACK_GLASS)
+fill(1, 2, 0, 3, 3, 0, H_FRAMED_GLASS)  # Unobstructed forward view!
+setb(4, 2, 0, BLACK_GLASS)
+setb(0, 3, 0, BLACK_GLASS)
+setb(4, 3, 0, BLACK_GLASS)
+setb(1, 4, 0, SLATE_STAIRS, {'facing': 'south', 'half': 'bottom'})
+setb(2, 4, 0, BLACK_GLASS)
+setb(3, 4, 0, SLATE_STAIRS, {'facing': 'south', 'half': 'bottom'})
 
-# Z = 1: Wraparound Panoramic Dome Frame
-setb(0, 1, 1, BRASS)
-fill(1, 1, 1, 3, 1, 1, RAIL_CASING)
-setb(4, 1, 1, BRASS)
-setb(0, 2, 1, H_FRAMED_GLASS)
-setb(4, 2, 1, H_FRAMED_GLASS)
-setb(0, 3, 1, H_FRAMED_GLASS)
-setb(4, 3, 1, H_FRAMED_GLASS)
-setb(0, 4, 1, CYAN_GLASS)
-setb(4, 4, 1, CYAN_GLASS)
-setb(1, 5, 1, QUARTZ_SLAB, {'type': 'bottom'})
-setb(2, 5, 1, CYAN_GLASS)
-setb(3, 5, 1, QUARTZ_SLAB, {'type': 'bottom'})
-
-# Z = 2..5: Front Scenic Command Cockpit (270° unobstructed view!)
-for z in range(2, 6):
+# Z = 1..3: 270° Scenic Panorama Cockpit
+for z in range(1, 4):
     add_side_skirt(z)
-    setb(0, 1, z, IND_IRON if z % 2 == 0 else BRASS)
+    setb(0, 1, z, IND_IRON if z % 2 == 1 else BRASS)
     setb(1, 1, z, DARK_OAK)
-    setb(2, 1, z, SEA_LANTERN if z == 4 else RAIL_CASING)
+    setb(2, 1, z, RAIL_CASING)
     setb(3, 1, z, DARK_OAK)
-    setb(4, 1, z, IND_IRON if z % 2 == 0 else BRASS)
+    setb(4, 1, z, IND_IRON if z % 2 == 1 else BRASS)
 
-    # Low waist + full-height seamless glass walls
-    setb(0, 2, z, CYAN if z == 3 else WHITE)
-    setb(4, 2, z, CYAN if z == 3 else WHITE)
+    # Low muted waist + full-height clear glass walls
+    setb(0, 2, z, CYAN_TERRA if z == 2 else DS_TILES)
+    setb(4, 2, z, CYAN_TERRA if z == 2 else DS_TILES)
     setb(0, 3, z, H_FRAMED_GLASS)
     setb(4, 3, z, H_FRAMED_GLASS)
     setb(0, 4, z, H_FRAMED_GLASS)
     setb(4, 4, z, H_FRAMED_GLASS)
 
-    # Full glass panoramic skylight roof over driver
+    # Smoked skylight roof (sleek Y=5)
     setb(0, 5, z, SLATE_SLAB, {'type': 'bottom'})
-    fill(1, 5, z, 3, 5, z, H_FRAMED_GLASS)
+    setb(1, 5, z, BLACK_GLASS)
+    setb(2, 5, z, H_FRAMED_GLASS)
+    setb(3, 5, z, BLACK_GLASS)
     setb(4, 5, z, SLATE_SLAB, {'type': 'bottom'})
 
 # Driver Controls, Seat & Low Side Instrument Displays (below eye level!)
 setb(2, 2, 2, CONTROLS, {'facing': 'north', 'open': 'false', 'virtual': 'false', 'waterlogged': 'false'})
-setb(2, 2, 3, CYAN_SEAT)
+setb(2, 2, 3, GRAY_SEAT)
 setb(1, 2, 2, DISPLAY, {'facing': 'east', 'up': 'false', 'down': 'false', 'waterlogged': 'false'})
 setb(3, 2, 2, DISPLAY, {'facing': 'west', 'up': 'false', 'down': 'false', 'waterlogged': 'false'})
 
-# Z = 6..17: Create-Tech Scenic Lounge
-for z in range(6, 18):
+# Z = 4..10: Compact Dark-Tech Scenic Lounge
+for z in range(4, 11):
     add_side_skirt(z)
-    setb(0, 1, z, IND_IRON if z % 2 == 0 else BRASS)
+    setb(0, 1, z, IND_IRON if z % 2 == 0 else GRAY)
     setb(1, 1, z, DARK_OAK)
-    setb(2, 1, z, SEA_LANTERN if z in (8, 12) else RAIL_CASING)
+    setb(2, 1, z, RAIL_CASING)
     setb(3, 1, z, DARK_OAK)
-    setb(4, 1, z, IND_IRON if z % 2 == 0 else BRASS)
+    setb(4, 1, z, IND_IRON if z % 2 == 0 else GRAY)
 
-    in_door = z in (15, 16)
-    is_rib = z in (6, 10, 14)
+    in_door = (z == 10)
+    is_rib = (z == 6)
 
     if in_door:
-        # 2-wide x 3-tall side boarding doors on both sides
-        setb(0, 5, z, CYAN)
-        setb(4, 5, z, CYAN)
+        setb(0, 5, z, BRASS)
+        setb(4, 5, z, BRASS)
     elif is_rib:
-        # Slim Create brass-and-iron structural rib
         setb(0, 2, z, BRASS)
         setb(4, 2, z, BRASS)
-        setb(0, 3, z, WHITE)
-        setb(4, 3, z, WHITE)
+        setb(0, 3, z, IND_IRON)
+        setb(4, 3, z, IND_IRON)
         setb(0, 4, z, BRASS)
         setb(4, 4, z, BRASS)
     else:
-        setb(0, 2, z, CYAN if z in (8, 12) else WHITE)
-        setb(4, 2, z, CYAN if z in (8, 12) else WHITE)
+        setb(0, 2, z, CYAN_TERRA if z in (5, 8) else DS_TILES)
+        setb(4, 2, z, CYAN_TERRA if z in (5, 8) else DS_TILES)
         setb(0, 3, z, H_FRAMED_GLASS)
         setb(4, 3, z, H_FRAMED_GLASS)
-        setb(0, 4, z, FRAMED_GLASS if z in (7, 11, 13) else H_FRAMED_GLASS)
-        setb(4, 4, z, FRAMED_GLASS if z in (7, 11, 13) else H_FRAMED_GLASS)
+        setb(0, 4, z, FRAMED_GLASS if z in (4, 9) else H_FRAMED_GLASS)
+        setb(4, 4, z, FRAMED_GLASS if z in (4, 9) else H_FRAMED_GLASS)
 
-    # Interior scenic seating (6 seats + tables + subtle tech lighting)
-    if z in (7, 11):
-        setb(1, 2, z, CYAN_SEAT)
-        setb(3, 2, z, CYAN_SEAT)
-    elif z in (9, 13):
-        setb(1, 2, z, WHITE_SEAT)
-        setb(3, 2, z, WHITE_SEAT)
-    elif z in (8, 12):
-        setb(1, 2, z, QUARTZ_SLAB, {'type': 'bottom'})
-        setb(3, 2, z, QUARTZ_SLAB, {'type': 'bottom'})
+    # Interior dark luxury seating + moody soul lantern
+    if z in (5, 8):
+        setb(1, 2, z, BLACK_SEAT)
+        setb(3, 2, z, BLACK_SEAT)
+    elif z in (6, 7):
+        setb(1, 2, z, SPRUCE_SLAB, {'type': 'bottom'})
+        setb(3, 2, z, SPRUCE_SLAB, {'type': 'bottom'})
+    if z == 7:
+        setb(2, 4, z, SOUL_LANTERN, {'hanging': 'true'})
 
-    # Roof with central panoramic skylight + brass/tech accents + whistle
+    # Sleek beveled dark roof (Y=5)
     if not in_door:
-        setb(0, 5, z, QUARTZ_SLAB, {'type': 'bottom'})
-        setb(4, 5, z, QUARTZ_SLAB, {'type': 'bottom'})
-    setb(1, 5, z, BRASS if is_rib else WHITE)
-    setb(2, 5, z, H_FRAMED_GLASS if z < 15 else LIGHT_GRAY)
-    setb(3, 5, z, BRASS if is_rib else WHITE)
+        setb(0, 5, z, SLATE_SLAB, {'type': 'bottom'})
+        setb(4, 5, z, SLATE_SLAB, {'type': 'bottom'})
+    setb(1, 5, z, BRASS if is_rib else DS_TILES)
+    setb(2, 5, z, IRON_TRAP if z == 4 else (BLACK_GLASS if z in (6, 7, 8) else DS_TILES),
+         {'facing': 'north', 'half': 'bottom', 'open': 'false', 'powered': 'false', 'waterlogged': 'false'} if z == 4 else None)
+    setb(3, 5, z, BRASS if is_rib else DS_TILES)
 
-    if z == 10:
-        setb(2, 6, z, WHISTLE, {'facing': 'north', 'powered': 'false', 'size': 'medium', 'wall': 'false'})
-    elif z in (7, 13):
-        setb(2, 6, z, IRON_TRAP, {'facing': 'north', 'half': 'bottom', 'open': 'false', 'powered': 'false', 'waterlogged': 'false'})
-    elif z in (6, 14):
-        setb(1, 6, z, SLATE_SLAB, {'type': 'bottom'})
-        setb(3, 6, z, SLATE_SLAB, {'type': 'bottom'})
-    elif z in (8, 12):
-        setb(2, 4, z, END_ROD, {'facing': 'down'})
-
-# Z = 18: Car 1 Rear Bulkhead (1x3 center gangway)
-fill(0, 1, 18, 4, 1, 18, IND_IRON)
-for x in (0, 1, 3, 4):
-    fill(x, 2, 18, x, 4, 18, IND_IRON if x in (0, 4) else (BRASS if x in (1, 3) else WHITE))
-setb(0, 5, 18, SLATE_SLAB, {'type': 'bottom'})
-fill(1, 5, 18, 3, 5, 18, IND_IRON)
-setb(4, 5, 18, SLATE_SLAB, {'type': 'bottom'})
+add_bulkhead(11)
 
 # =========================================================
-# COUPLING GAP: Z = 19 (100% OPEN AIR FOR SUPER GLUE)
+# COUPLING GAP 1: Z = 12 (100% OPEN AIR FOR SUPER GLUE)
 # =========================================================
 
 # =========================================================
-# CAR 2: FULL PANORAMA OBSERVATION COACH + REAR CAB (Z = 20..36)
+# CAR 2: DARK SCENIC OBSERVATION COACH (Z = 13..24, 12 blocks)
 # =========================================================
-# Z = 20: Front Bulkhead with 1x3 gangway + overhead route display
-fill(0, 1, 20, 4, 1, 20, IND_IRON)
-for x in (0, 1, 3, 4):
-    fill(x, 2, 20, x, 4, 20, IND_IRON if x in (0, 4) else BRASS)
-setb(2, 4, 20, DISPLAY, {'facing': 'south', 'up': 'false', 'down': 'false', 'waterlogged': 'false'})
-setb(0, 5, 20, SLATE_SLAB, {'type': 'bottom'})
-fill(1, 5, 20, 3, 5, 20, IND_IRON)
-setb(4, 5, 20, SLATE_SLAB, {'type': 'bottom'})
+add_bulkhead(13, display_facing='south')
+add_bulkhead(24, display_facing='north')
 
-# Z = 21..31: Full-Panorama Observation Lounge
-for z in range(21, 32):
+for z in range(14, 24):
     add_side_skirt(z)
-    setb(0, 1, z, IND_IRON if z % 2 == 0 else BRASS)
+    setb(0, 1, z, IND_IRON if z % 2 == 0 else GRAY)
     setb(1, 1, z, DARK_OAK)
-    setb(2, 1, z, SEA_LANTERN if z in (25, 29) else RAIL_CASING)
+    setb(2, 1, z, RAIL_CASING)
     setb(3, 1, z, DARK_OAK)
-    setb(4, 1, z, IND_IRON if z % 2 == 0 else BRASS)
+    setb(4, 1, z, IND_IRON if z % 2 == 0 else GRAY)
 
-    in_door = z in (21, 22)
-    is_rib = z in (23, 27, 31)
+    in_door = z in (14, 23)
+    is_rib = z in (18, 19)
 
     if in_door:
-        setb(0, 5, z, CYAN)
-        setb(4, 5, z, CYAN)
+        setb(0, 5, z, BRASS)
+        setb(4, 5, z, BRASS)
     elif is_rib:
         setb(0, 2, z, BRASS)
         setb(4, 2, z, BRASS)
-        setb(0, 3, z, WHITE)
-        setb(4, 3, z, WHITE)
+        setb(0, 3, z, IND_IRON if z == 18 else DS_TILES)
+        setb(4, 3, z, IND_IRON if z == 18 else DS_TILES)
         setb(0, 4, z, BRASS)
         setb(4, 4, z, BRASS)
     else:
-        setb(0, 2, z, CYAN if z in (25, 29) else WHITE)
-        setb(4, 2, z, CYAN if z in (25, 29) else WHITE)
+        setb(0, 2, z, CYAN_TERRA if z in (16, 21) else DS_TILES)
+        setb(4, 2, z, CYAN_TERRA if z in (16, 21) else DS_TILES)
         setb(0, 3, z, H_FRAMED_GLASS)
         setb(4, 3, z, H_FRAMED_GLASS)
         setb(0, 4, z, H_FRAMED_GLASS)
         setb(4, 4, z, H_FRAMED_GLASS)
 
-    # Interior scenic lounge seating
-    if z in (24, 28):
-        setb(1, 2, z, BLUE_SEAT)
-        setb(3, 2, z, BLUE_SEAT)
-    elif z in (26, 30):
-        setb(1, 2, z, WHITE_SEAT)
-        setb(3, 2, z, WHITE_SEAT)
-    elif z in (25, 29):
-        setb(1, 2, z, QUARTZ_SLAB, {'type': 'bottom'})
-        setb(3, 2, z, QUARTZ_SLAB, {'type': 'bottom'})
+    # 6 scenic seats + tables + moody soul lanterns
+    if z in (15, 18, 21):
+        setb(1, 2, z, BLACK_SEAT)
+        setb(3, 2, z, BLACK_SEAT)
+    elif z in (16, 20):
+        setb(1, 2, z, SPRUCE_SLAB, {'type': 'bottom'})
+        setb(3, 2, z, SPRUCE_SLAB, {'type': 'bottom'})
+    if z in (17, 21):
+        setb(2, 4, z, SOUL_LANTERN, {'hanging': 'true'})
 
-    # Full glass skylight ceiling across X=1..3
+    # Dark beveled roof + smoked glass skylight + brass whistle at Z=19
     if not in_door:
-        setb(0, 5, z, QUARTZ_SLAB, {'type': 'bottom'})
-        setb(4, 5, z, QUARTZ_SLAB, {'type': 'bottom'})
-    fill(1, 5, z, 3, 5, z, H_FRAMED_GLASS if z >= 23 else WHITE)
+        setb(0, 5, z, SLATE_SLAB, {'type': 'bottom'})
+        setb(4, 5, z, SLATE_SLAB, {'type': 'bottom'})
+    setb(1, 5, z, BRASS if is_rib else DS_TILES)
+    if z == 19:
+        setb(2, 5, z, WHISTLE, {'facing': 'north', 'powered': 'false', 'size': 'medium', 'wall': 'false'})
+    elif z in (16, 17, 20, 21):
+        setb(2, 5, z, BLACK_GLASS)
+    else:
+        setb(2, 5, z, DS_TILES)
+    setb(3, 5, z, BRASS if is_rib else DS_TILES)
 
-    if z in (23, 27, 31):
-        setb(1, 6, z, SLATE_SLAB, {'type': 'bottom'})
-        setb(3, 6, z, SLATE_SLAB, {'type': 'bottom'})
-    elif z in (25, 29):
-        setb(2, 6, z, CYAN_GLASS)
-        setb(2, 4, z, END_ROD, {'facing': 'down'})
+# =========================================================
+# COUPLING GAP 2: Z = 25 (100% OPEN AIR FOR SUPER GLUE)
+# =========================================================
 
-# Z = 32..36: Rear 270° Panoramic Observation Cab (Bi-Directional!)
-for z in range(32, 36):
+# =========================================================
+# CAR 3: DARK 270° PANORAMA REAR CAR (Z = 26..37, 12 blocks)
+# =========================================================
+add_bulkhead(26)
+
+for z in range(27, 34):
+    add_side_skirt(z)
+    setb(0, 1, z, IND_IRON if z % 2 == 0 else GRAY)
+    setb(1, 1, z, DARK_OAK)
+    setb(2, 1, z, RAIL_CASING)
+    setb(3, 1, z, DARK_OAK)
+    setb(4, 1, z, IND_IRON if z % 2 == 0 else GRAY)
+
+    in_door = (z == 27)
+    is_rib = (z == 31)
+
+    if in_door:
+        setb(0, 5, z, BRASS)
+        setb(4, 5, z, BRASS)
+    elif is_rib:
+        setb(0, 2, z, BRASS)
+        setb(4, 2, z, BRASS)
+        setb(0, 3, z, IND_IRON)
+        setb(4, 3, z, IND_IRON)
+        setb(0, 4, z, BRASS)
+        setb(4, 4, z, BRASS)
+    else:
+        setb(0, 2, z, CYAN_TERRA if z in (29, 32) else DS_TILES)
+        setb(4, 2, z, CYAN_TERRA if z in (29, 32) else DS_TILES)
+        setb(0, 3, z, H_FRAMED_GLASS)
+        setb(4, 3, z, H_FRAMED_GLASS)
+        setb(0, 4, z, FRAMED_GLASS if z in (28, 33) else H_FRAMED_GLASS)
+        setb(4, 4, z, FRAMED_GLASS if z in (28, 33) else H_FRAMED_GLASS)
+
+    if z in (29, 32):
+        setb(1, 2, z, BLACK_SEAT)
+        setb(3, 2, z, BLACK_SEAT)
+    elif z in (30, 31):
+        setb(1, 2, z, SPRUCE_SLAB, {'type': 'bottom'})
+        setb(3, 2, z, SPRUCE_SLAB, {'type': 'bottom'})
+    if z == 30:
+        setb(2, 4, z, SOUL_LANTERN, {'hanging': 'true'})
+
+    if not in_door:
+        setb(0, 5, z, SLATE_SLAB, {'type': 'bottom'})
+        setb(4, 5, z, SLATE_SLAB, {'type': 'bottom'})
+    setb(1, 5, z, BRASS if is_rib else DS_TILES)
+    setb(2, 5, z, IRON_TRAP if z == 33 else (BLACK_GLASS if z in (29, 30, 31) else DS_TILES),
+         {'facing': 'south', 'half': 'bottom', 'open': 'false', 'powered': 'false', 'waterlogged': 'false'} if z == 33 else None)
+    setb(3, 5, z, BRASS if is_rib else DS_TILES)
+
+# Z = 34..36: Rear 270° Scenic Panorama Cockpit (Bi-Directional!)
+for z in range(34, 37):
     add_side_skirt(z)
     setb(0, 1, z, IND_IRON if z % 2 == 0 else BRASS)
     setb(1, 1, z, DARK_OAK)
-    setb(2, 1, z, SEA_LANTERN if z == 32 else RAIL_CASING)
+    setb(2, 1, z, RAIL_CASING)
     setb(3, 1, z, DARK_OAK)
     setb(4, 1, z, IND_IRON if z % 2 == 0 else BRASS)
 
-    setb(0, 2, z, CYAN if z == 33 else WHITE)
-    setb(4, 2, z, CYAN if z == 33 else WHITE)
+    setb(0, 2, z, CYAN_TERRA if z == 35 else DS_TILES)
+    setb(4, 2, z, CYAN_TERRA if z == 35 else DS_TILES)
     setb(0, 3, z, H_FRAMED_GLASS)
     setb(4, 3, z, H_FRAMED_GLASS)
-    setb(0, 4, z, H_FRAMED_GLASS if z < 35 else CYAN_GLASS)
-    setb(4, 4, z, H_FRAMED_GLASS if z < 35 else CYAN_GLASS)
+    setb(0, 4, z, H_FRAMED_GLASS)
+    setb(4, 4, z, H_FRAMED_GLASS)
 
     setb(0, 5, z, SLATE_SLAB, {'type': 'bottom'})
-    fill(1, 5, z, 3, 5, z, H_FRAMED_GLASS if z < 35 else CYAN_GLASS)
+    setb(1, 5, z, BLACK_GLASS)
+    setb(2, 5, z, H_FRAMED_GLASS)
+    setb(3, 5, z, BLACK_GLASS)
     setb(4, 5, z, SLATE_SLAB, {'type': 'bottom'})
 
-setb(2, 2, 34, CONTROLS, {'facing': 'south', 'open': 'false', 'virtual': 'false', 'waterlogged': 'false'})
-setb(2, 2, 33, CYAN_SEAT)
-setb(1, 2, 34, DISPLAY, {'facing': 'east', 'up': 'false', 'down': 'false', 'waterlogged': 'false'})
-setb(3, 2, 34, DISPLAY, {'facing': 'west', 'up': 'false', 'down': 'false', 'waterlogged': 'false'})
+setb(2, 2, 35, CONTROLS, {'facing': 'south', 'open': 'false', 'virtual': 'false', 'waterlogged': 'false'})
+setb(2, 2, 34, GRAY_SEAT)
+setb(1, 2, 35, DISPLAY, {'facing': 'east', 'up': 'false', 'down': 'false', 'waterlogged': 'false'})
+setb(3, 2, 35, DISPLAY, {'facing': 'west', 'up': 'false', 'down': 'false', 'waterlogged': 'false'})
 
-# Z = 36: Rear Panoramic Tail + Twin Red Taillights
-setb(0, 1, 36, SLATE_SLAB, {'type': 'top'})
-setb(1, 1, 36, GLOWSTONE)
-setb(2, 1, 36, IND_IRON)
-setb(3, 1, 36, GLOWSTONE)
-setb(4, 1, 36, SLATE_SLAB, {'type': 'top'})
-fill(1, 2, 36, 3, 3, 36, H_FRAMED_GLASS)
-setb(0, 2, 36, RED_GLASS)
-setb(4, 2, 36, RED_GLASS)
-setb(1, 4, 36, QUARTZ_STAIRS, {'facing': 'north', 'half': 'bottom'})
-setb(2, 4, 36, CYAN_GLASS)
-setb(3, 4, 36, QUARTZ_STAIRS, {'facing': 'north', 'half': 'bottom'})
+# Z = 37: Rear Dark Bumper + 2 Small Red Taillights + Clear Glass Rear Windshield
+setb(0, 1, 37, SLATE_SLAB, {'type': 'top'})
+setb(1, 1, 37, GLOWSTONE)
+setb(2, 1, 37, IND_IRON)
+setb(3, 1, 37, GLOWSTONE)
+setb(4, 1, 37, SLATE_SLAB, {'type': 'top'})
+setb(0, 2, 37, RED_GLASS)
+fill(1, 2, 37, 3, 3, 37, H_FRAMED_GLASS)
+setb(4, 2, 37, RED_GLASS)
+setb(0, 3, 37, BLACK_GLASS)
+setb(4, 3, 37, BLACK_GLASS)
+setb(1, 4, 37, SLATE_STAIRS, {'facing': 'north', 'half': 'bottom'})
+setb(2, 4, 37, BLACK_GLASS)
+setb(3, 4, 37, SLATE_STAIRS, {'facing': 'north', 'half': 'bottom'})
 
 # =========================================================
 # SAFETY & ENGINEERING ASSERTIONS
@@ -331,8 +365,8 @@ setb(3, 4, 36, QUARTZ_STAIRS, {'facing': 'north', 'half': 'bottom'})
 bogey_hits = [(x, 0, z, grid[(x, 0, z)][0]) for z in range(SZ) for x in (1, 2, 3) if (x, 0, z) in grid]
 assert not bogey_hits, f'Y=0 track/bogey channel obstructed: {bogey_hits[:5]}'
 
-gap_hits = [(x, y, z, grid[(x, y, z)][0]) for y in range(SY) for x in range(SX) if (x, y, 19) in grid]
-assert not gap_hits, f'Coupling air gap Z=19 obstructed: {gap_hits[:5]}'
+gap_hits = [(x, y, z, grid[(x, y, z)][0]) for z in (12, 25) for y in range(SY) for x in range(SX) if (x, y, z) in grid]
+assert not gap_hits, f'Coupling air gaps obstructed: {gap_hits[:5]}'
 
 # =========================================================
 # SERIALIZE TO BUILDING GADGETS 2 (21.1.1) JSON
@@ -382,7 +416,7 @@ snbt = (
 )
 
 template_obj = {
-    'name': 'Create Panorama Tech Train 2-Car v1',
+    'name': 'Create Dark Panorama Train 3-Car v2',
     'statePosArrayList': snbt,
     'requiredItems': {}
 }
@@ -397,7 +431,7 @@ print(f'Dimensions: {SX} x {SY} x {SZ} (volume {SX * SY * SZ})')
 print(f'Non-air blocks: {sum(counts.values())} | Unique blockstates: {len(palette)}')
 print(f'JSON length: {len(json_str)} chars')
 print('Bogey & track channel (Y=0, X=1..3): CLEAR (0 obstructions)')
-print('Coupling gap (Z=19): CLEAR (2 independent cars)')
+print('Coupling gaps (Z=12, Z=25): CLEAR (3 independent compact cars)')
 print('Texture manifest coverage: 100%')
 print('\n=== MATERIAL LIST ===')
 for b, c in counts.most_common():
